@@ -6,7 +6,7 @@
 - [x] Laptop Blood simulator (`sim/terminal_board.blood`)
 - [x] Zero-C LLVM IR retargeter (`compiler/ir_pipeline/retarget_cm4.py` + `cortex_m4_rt.ll`)
 - [x] 4 dual-target examples (`blink_sos`, `button_modes`, `uart_console`, `temp_monitor`)
-- [ ] Physical flash & demo video on NUCLEO-F446RE
+- [x] Physical flash & verification on NUCLEO-F446RE (all 4 examples verified live!)
 
 ## v0.2 — Broader Hardware & Ecosystem
 - [ ] Optional SRAM bump allocator adapter using Blood's `compiler/llvm/runtime/freestanding.blood`

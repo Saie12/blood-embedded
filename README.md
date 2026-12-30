@@ -40,18 +40,16 @@ blood-embedded/
 
 ---
 
-## Measured Firmware Sizes (STM32 NUCLEO-F446RE — 512 KB Flash, 128 KB SRAM)
+## Measured Firmware Sizes & Physical Hardware Verification (`NUCLEO-F446RE`)
 
-All four firmwares link with **zero `.c` files**, **zero `.s` files**, **zero undefined symbols**, and **zero OS calls**:
+All four firmwares link with **zero `.c` files**, **zero `.s` files**, **zero undefined symbols**, and **zero OS calls**. Every example was flashed over built-in ST-LINK/V2-1 (`~0.44 s`) and verified on a real **STM32 NUCLEO-F446RE** (`STM32F446`, `chipid 0x421`, 512 KB Flash, 128 KB SRAM):
 
-| Example | Entry | Flash (`.text`) | RAM (`.data` + `.bss`) | % of 512 KB Flash |
-|---|---|---:|---:|---:|
-| `blink_sos` | `blink_sos.main` | **380 B** | **0 B** | 0.07% |
-| `button_modes` | `button_modes.main` | **492 B** | **0 B** | 0.09% |
-| `temp_monitor` | `temp_monitor.main` | **1,900 B** | **0 B** | 0.36% |
-| `uart_console` | `uart_console.main` | **2,304 B** | **0 B** | 0.44% |
-
-*(Verified in `qemu-system-arm -M netduinoplus2` executing `Reset_Handler` -> `blood_embedded_entry` -> `RCC_AHB1ENR` / `GPIOA_MODER` / `GPIOA_BSRR` Thumb-2 instructions cleanly with zero faults!)*
+| Example | Entry | Flash (`.text`) | RAM (`.data` + `.bss`) | % of 512 KB Flash | Real Hardware Verification |
+|---|---|---:|---:|---:|---|
+| `blink_sos` | `blink_sos.main` | **380 B** | **0 B** | 0.07% | Flashed in 0.432 s, `380/380` verified, LD2 blinking SOS |
+| `button_modes` | `button_modes.main` | **952 B** | **0 B** | 0.18% | Flashed in 0.441 s, 6 distinct modes (`Off`, `VerySlow`, `Slow`, `Fast`, `DoublePulse`, `Sos`) with 20 ms debounced B1 polling |
+| `temp_monitor` | `temp_monitor.main` | **1,900 B** | **0 B** | 0.36% | Live `ADC1_IN18` over `/dev/ttyACM0`: `ADC=947  DIE_TEMP=26.0 C`, `ADC=945  DIE_TEMP=25.0 C` (1.0 s interval) |
+| `uart_console` | `uart_console.main` | **2,304 B** | **0 B** | 0.44% | Live bidirectional `USART2` 115200 8N1 (`?` -> help, `1` -> `LD2=ON`) |
 
 ## Quick Start (No Hardware Needed!)
 
