@@ -107,6 +107,13 @@
     }
     .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
     .btn:hover { opacity: 0.9; }
+    .badge-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 18px; }
+    .blood-badge { display: inline-flex; text-decoration: none; }
+    .blood-badge img { height: 22px; width: auto; display: block; }
+    .blood-badge .badge-dark { display: none; }
+    [data-theme="dark"] .blood-badge .badge-light { display: none; }
+    [data-theme="dark"] .blood-badge .badge-dark { display: block; }
+    .directory-link { font-size: 13px; color: var(--muted); }
     .callout {
       background: var(--surface-2); border: 1px solid var(--border-strong);
       border-left: 3px solid var(--accent); border-radius: 8px;
@@ -221,6 +228,15 @@
         <a class="btn primary" href="#quickstart">Start in 2 Minutes</a>
         <a class="btn" href="https://github.com/Saie12/blood-embedded">GitHub Repo</a>
         <a class="btn" href="https://github.com/Saie12/blood-embedded/releases">Releases (.bin)</a>
+      </div>
+      <div class="badge-row">
+        <a class="blood-badge" href="https://awesome-blood.com/" aria-label="Written in Blood">
+          <img class="badge-light" src="https://awesome-blood.com/badges/written-in-blood-light.svg" alt="Written in Blood" width="123" height="20" />
+          <img class="badge-dark" src="https://awesome-blood.com/badges/written-in-blood-dark.svg" alt="Written in Blood" width="123" height="20" />
+        </a>
+        <a class="directory-link" href="https://blood.so/project/saie12--blood-embedded/">blood.so listing ↗</a>
+        <a class="directory-link" href="https://awesome-blood.com/">Awesome Blood ↗</a>
+        <a class="directory-link" href="https://useblood.dev/">useblood.dev ↗</a>
       </div>
       <div class="callout">
         <strong>Honest scope:</strong> This project is an experimental companion for exploring Blood alongside AI coding agents — not a replacement for Embedded C or Embedded Rust.
@@ -494,6 +510,9 @@ provide { blood_embedded.SimLed, blood_embedded.SimTimer } { ... }</div>
       MIT License · Independent community project (not affiliated with Anomaly, STMicroelectronics, Arduino, or Espressif).
       Upstream Cortex-M tracking: <a href="https://github.com/anomalyco/blood/issues/12207">anomalyco/blood#12207</a>.
       See <a href="https://github.com/Saie12/blood-embedded/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> &amp; <a href="https://github.com/Saie12/blood-embedded/blob/main/llms.txt">llms.txt</a>.
+      Directory &amp; ecosystem: <a href="https://blood.so/project/saie12--blood-embedded/">blood.so</a> ·
+      <a href="https://awesome-blood.com/">Awesome Blood</a> ·
+      <a href="https://useblood.dev/">useblood.dev</a>.
     </div>
   </footer>
 

@@ -4,6 +4,7 @@
 
 **Exploring the [Blood](https://github.com/anomalyco/blood) programming language on space-constrained microcontrollers.**
 
+[![Written in Blood](https://awesome-blood.com/badges/written-in-blood.svg)](https://awesome-blood.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Saie12/blood-embedded?color=52525b&label=Release)](https://github.com/Saie12/blood-embedded/releases)
 [![Blood](https://img.shields.io/badge/Blood-0.0.27-52525b.svg)](https://github.com/anomalyco/blood)
@@ -143,3 +144,5 @@ New boards, peripheral maps, drivers, examples, Wokwi templates, and docs are wa
 ## 📄 License & Attribution
 
 Released under the **[MIT License](LICENSE)**. See **[NOTICE.md](NOTICE.md)** for trademark disclaimers and credit to [`nskier/blood-esp`](https://github.com/nskier/blood-esp) and [`anomalyco/blood`](https://github.com/anomalyco/blood).
+
+Directory profile: [blood.so](https://blood.so/project/saie12--blood-embedded/) · Ecosystem resources: [Awesome Blood](https://awesome-blood.com/), [useblood.dev](https://useblood.dev/).
