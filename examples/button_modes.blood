@@ -1,41 +1,64 @@
-// Example 2: Debounced button (B1, PC13) cycling LED modes (LD2, PA5).
+// Example 2: Responsive debounced button (B1, PC13) cycling 6 unmistakable LED modes (LD2, PA5).
+// Uses a fast 20 ms tick loop so pressing B1 switches modes immediately in EVERY mode!
 namespace button_modes
 
 @derive(Eq, Copy)
 pub enum LedMode {
     Off,
-    SlowBlink,
-    FastBlink,
-    Pulse,
+    VerySlow,    // 1500 ms ON / 1500 ms OFF (beacon)
+    Slow,        //  500 ms ON /  500 ms OFF (1 Hz)
+    Fast,        //   80 ms ON /   80 ms OFF (rapid strobe)
+    DoublePulse, // Heartbeat: ON 80 / OFF 80 / ON 80 / OFF 760
+    Sos,         // Full SOS Morse code (... --- ...)
 }
 
 pub fn next_mode(mode: LedMode) -> LedMode {
     match mode {
-        .Off => .SlowBlink,
-        .SlowBlink => .FastBlink,
-        .FastBlink => .Pulse,
-        .Pulse => .Off,
+        .Off => .VerySlow,
+        .VerySlow => .Slow,
+        .Slow => .Fast,
+        .Fast => .DoublePulse,
+        .DoublePulse => .Sos,
+        .Sos => .Off,
     }
 }
 
-pub fn mode_period_ms(mode: LedMode) -> u32 {
-    match mode {
-        .Off => 250u32,
-        .SlowBlink => 600u32,
-        .FastBlink => 120u32,
-        .Pulse => 60u32,
-    }
-}
-
-pub fn mode_led_on(mode: LedMode, tick: u32) -> bool {
+// Compute whether LD2 should be ON at `elapsed_ms` within the mode's repeating period.
+@overflow(wrap)
+pub fn mode_led_on(mode: LedMode, elapsed_ms: u32) -> bool {
     match mode {
         .Off => false,
-        .SlowBlink | .FastBlink => (tick % 2u32) == 0u32,
-        .Pulse => (tick % 8u32) == 0u32,
+        .VerySlow => (elapsed_ms % 3000u32) < 1500u32,
+        .Slow => (elapsed_ms % 1000u32) < 500u32,
+        .Fast => (elapsed_ms % 160u32) < 80u32,
+        .DoublePulse => {
+            let p = elapsed_ms % 1000u32
+            p < 80u32 || (p >= 160u32 && p < 240u32)
+        }
+        .Sos => {
+            // Total SOS frame = 4400 ms (S: 3x160ms on/160ms off, O: 3x480ms on/160ms off, S: 3x160ms on/160ms off, gap)
+            let p = elapsed_ms % 4400u32
+            if p < 800u32 {
+                // First S: [0..160), [320..480), [640..800)
+                (p % 320u32) < 160u32
+            } else if p < 1120u32 {
+                false
+            } else if p < 2880u32 {
+                // O: three 480 ms dashes separated by 160 ms gaps (stride 640 ms)
+                ((p - 1120u32) % 640u32) < 480u32
+            } else if p < 3040u32 {
+                false
+            } else if p < 3840u32 {
+                // Final S: [3040..3200), [3360..3520), [3680..3840)
+                ((p - 3040u32) % 320u32) < 160u32
+            } else {
+                false
+            }
+        }
     }
 }
 
-// Pure edge-detecting debounce step: triggers on rising press after 2 stable samples.
+// Pure edge-detecting debounce step: triggers on rising press after 2 stable samples (40 ms).
 pub struct ButtonState {
     pub stable_pressed: bool
     pub count: u8
@@ -57,19 +80,35 @@ pub fn main() -> u8 {
         blood_embedded.Led.init()
         blood_embedded.Button.init()
         blood_embedded.Timer.init()
-        loop (mode: LedMode = .SlowBlink, btn: ButtonState = ButtonState { stable_pressed: false, count: 0u8 }, tick: u32 = 0u32) {
+        // Start on DoublePulse (heartbeat) so difference is immediately visible!
+        loop (
+            mode: LedMode = .DoublePulse,
+            btn: ButtonState = ButtonState { stable_pressed: false, count: 0u8 },
+            elapsed_ms: u32 = 0u32,
+        ) {
             if false { break }
             let (next_btn, pressed_edge) = debounce_step(btn, blood_embedded.Button.is_pressed())
             let next_m = if pressed_edge { next_mode(mode) } else { mode }
-            blood_embedded.Led.set(mode_led_on(next_m, tick))
-            blood_embedded.Timer.delay_ms(mode_period_ms(next_m))
-            continue(next_m, next_btn, tick + 1u32)
+            let next_elapsed = if pressed_edge { 0u32 } else { (elapsed_ms + 20u32) % 60000u32 }
+            blood_embedded.Led.set(mode_led_on(next_m, next_elapsed))
+            blood_embedded.Timer.delay_ms(20u32)
+            continue(next_m, next_btn, next_elapsed)
         }
         0u8
     }
 }
 
-test "button debounce rejects glitches and cycles modes" {
+@budget(max_heap_allocs: 0)
+priv fn check_modes_zero_heap() -> u32 {
+    let acc: u32 = 0u32
+    loop (t: u32 = 0u32, count: u32 = acc) {
+        if t >= 4400u32 { break count }
+        let on = if mode_led_on(.Sos, t) { 1u32 } else { 0u32 }
+        continue(t + 100u32, count + on)
+    }
+}
+
+test "button debounce rejects glitches and cycles all 6 distinct modes" {
     let s0 = ButtonState { stable_pressed: false, count: 0u8 }
     let (s1, e1) = debounce_step(s0, true)
     assert !e1
@@ -79,5 +118,20 @@ test "button debounce rejects glitches and cycles modes" {
     let (s4, _) = debounce_step(s3, true)
     let (s5, e5) = debounce_step(s4, true)
     assert e5 && s5.stable_pressed
-    assert next_mode(.Pulse) == .Off
+
+    // Verify full 6-mode cycle
+    assert next_mode(.Off) == .VerySlow
+    assert next_mode(.VerySlow) == .Slow
+    assert next_mode(.Slow) == .Fast
+    assert next_mode(.Fast) == .DoublePulse
+    assert next_mode(.DoublePulse) == .Sos
+    assert next_mode(.Sos) == .Off
+
+    // Verify clear timing differences
+    assert !mode_led_on(.Off, 0u32)
+    assert mode_led_on(.VerySlow, 1200u32) && !mode_led_on(.VerySlow, 1800u32)
+    assert mode_led_on(.Slow, 200u32) && !mode_led_on(.Slow, 700u32)
+    assert mode_led_on(.Fast, 40u32) && !mode_led_on(.Fast, 120u32)
+    assert mode_led_on(.DoublePulse, 20u32) && !mode_led_on(.DoublePulse, 120u32) && mode_led_on(.DoublePulse, 180u32) && !mode_led_on(.DoublePulse, 500u32)
+    assert check_modes_zero_heap() > 0u32
 }

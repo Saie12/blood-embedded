@@ -57,10 +57,11 @@ pub layer NucleoTimer: Timer needs { Mmio } {
 
     @overflow(wrap)
     fn delay_ms(ms: u32) {
-        // Calibrated busy-wait loop for 16 MHz HSI default clock (~1 ms / iteration)
+        // Calibrated busy-wait loop for 16 MHz HSI default clock (~1.0 ms / iter).
+        // Each inner iteration is ~4 CPU cycles (adds, nop, blo) -> 4000 * 4 = 16000 cycles.
         loop (outer: u32 = ms) {
             if outer == 0u32 { break }
-            loop (inner: u32 = 3200u32) {
+            loop (inner: u32 = 4000u32) {
                 if inner == 0u32 { break }
                 Mmio.nop()
                 continue(inner - 1u32)
