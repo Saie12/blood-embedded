@@ -1,0 +1,29 @@
+// Host simulator entry point (`blood run` or `./tools/blood-embedded sim`).
+// Runs the exact same HAL-backed examples on your laptop with zero hardware!
+namespace blood_embedded
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("====================================================\n")?
+    std.sys.Stdio.write_out("  blood-embedded — NUCLEO-F446RE Live Blood Simulator\n")?
+    std.sys.Stdio.write_out("  Zero .c files | Same HAL code runs on real MCU\n")?
+    std.sys.Stdio.write_out("====================================================\n\n")?
+
+    provide { SimLed, SimButton, SimTimer, SimUart, SimAdc } {
+        std.sys.Stdio.write_out("--- [1] blink_sos (1 cycle preview) ---\n")?
+        blink_sos.run_cycles(1u32)
+
+        std.sys.Stdio.write_out("\n--- [2] uart_console commands ---\n")?
+        Uart.init()
+        uart_console.handle_cmd(63u8)
+        uart_console.handle_cmd(49u8)
+        uart_console.handle_cmd(116u8)
+        uart_console.handle_cmd(48u8)
+
+        std.sys.Stdio.write_out("\n--- [3] temp_monitor (internal ADC1_IN18) ---\n")?
+        Adc.init_temp_sensor()
+        temp_monitor.report_once()
+    }
+
+    std.sys.Stdio.write_out("\nAll simulated examples finished cleanly!\n")?
+    0u8
+}

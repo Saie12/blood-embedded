@@ -1,0 +1,63 @@
+// Pure Blood host simulator for NUCLEO-F446RE — zero hardware required!
+// Implements every `hal/` contract using `std.sys.Stdio` so examples run
+// identically on your laptop and on the real STM32 chip.
+namespace blood_embedded
+
+priv fn sim_print(s: str) needs { std.sys.Stdio } {
+    try {
+        std.sys.Stdio.write_out(s)?
+    } catch {
+        std.sys.IoError { .. } => ()
+    }
+}
+
+pub layer SimLed: Led needs { std.sys.Stdio } {
+    fn init() {
+        sim_print("[SIM] LD2 (PA5) initialized\n")
+    }
+    fn set(on: bool) {
+        if on {
+            sim_print("  [LD2] (*) ON   (GPIOA_ODR = 0x0020)\n")
+        } else {
+            sim_print("  [LD2] ( ) OFF  (GPIOA_ODR = 0x0000)\n")
+        }
+    }
+    fn toggle() {
+        sim_print("  [LD2] (~) TOGGLE\n")
+    }
+}
+
+pub layer SimButton: Button {
+    fn init() {}
+    fn is_pressed() -> bool { false }
+}
+
+pub layer SimTimer: Timer {
+    fn init() {}
+    fn delay_ms(_ms: u32) {}
+}
+
+pub layer SimUart: Uart needs { std.sys.Stdio } {
+    fn init() {
+        sim_print("[SIM] USART2 (PA2/PA3, 115200 8N1) ready\n")
+    }
+    fn write_byte(b: u8) {
+        try {
+            let buf: [u8; 1] = [b]
+            std.sys.Stdio.write_out(buf)?
+        } catch {
+            std.sys.IoError { .. } => ()
+        }
+    }
+    fn try_read_byte() -> Option<u8> { .None }
+}
+
+pub layer SimAdc: Adc needs { std.sys.Stdio } {
+    fn init_temp_sensor() {
+        sim_print("[SIM] ADC1_IN18 internal temp sensor ready\n")
+    }
+    fn read_temp_raw() -> u32 {
+        // Synthetic ~29.4 C reading for laptop simulation (V_SENSE ~= 0.771 V)
+        957u32
+    }
+}

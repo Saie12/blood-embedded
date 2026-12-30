@@ -1,0 +1,8 @@
+Package {
+    name: "blood_embedded"
+    version: "0.1.0"
+    entry: "blood_embedded.main"
+    ffi: Ffi {
+        symbols: ["mmio_read32", "mmio_write32", "cpu_nop", "cpu_wfi"]
+    }
+}

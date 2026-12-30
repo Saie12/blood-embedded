@@ -1,0 +1,13 @@
+.blood/
+build/
+target/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.s
+*.ll.tmp
+__pycache__/
+*.pyc
+.DS_Store

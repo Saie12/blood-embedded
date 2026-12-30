@@ -1,0 +1,99 @@
+// Hardware Abstraction Layer (HAL) for blood-embedded.
+// Every example depends ONLY on these `service` contracts — so the exact same
+// Blood code runs in laptop simulation (`sim/`), tests (`blood test`), and on
+// real bare-metal hardware (`boards/`).
+namespace blood_embedded
+
+pub service Led {
+    fn init()
+    fn set(on: bool)
+    fn toggle()
+}
+
+pub service Button {
+    fn init()
+    fn is_pressed() -> bool
+}
+
+pub service Timer {
+    fn init()
+    fn delay_ms(ms: u32)
+}
+
+pub service Uart {
+    fn init()
+    fn write_byte(b: u8)
+    fn try_read_byte() -> Option<u8>
+}
+
+pub service Adc {
+    fn init_temp_sensor()
+    fn read_temp_raw() -> u32
+}
+
+// Convert a raw 12-bit STM32F446 internal temperature reading to tenths of deg C
+// (e.g. 285 represents 28.5 C) using pure integer math (zero FPU/libc needed).
+// Formula from ST RM0390 / DS10693: V25 = 760 mV, Avg_Slope = 2.5 mV/C, VREF = 3300 mV.
+@overflow(wrap)
+pub fn stm32f446_temp_c_x10(raw: u32) -> i32 {
+    let vsense_mv: i32 = ((raw * 3300u32) / 4095u32).to_i32()
+    ((vsense_mv - 760i32) * 10i32) / 25i32 * 10i32 + 250i32
+}
+
+// Write a static ASCII string slice byte-by-byte over Uart (zero heap alloc!).
+pub fn uart_write_bytes(data: [u8]) needs { Uart } {
+    for b in data {
+        Uart.write_byte(b)
+    }
+}
+
+pub fn uart_write_str(s: str) needs { Uart } {
+    loop (i: u64 = 0u64) {
+        if i >= s.len() { break }
+        Uart.write_byte(s.byte(i))
+        continue(i + 1u64)
+    }
+}
+
+// Write an unsigned 32-bit decimal integer over Uart (zero heap alloc!).
+@overflow(wrap)
+pub fn uart_write_u32(val: u32) needs { Uart } {
+    if val == 0u32 {
+        Uart.write_byte(48u8)
+        return
+    }
+    loop (v: u32 = val, d: u32 = 1000000000u32, s: bool = false) {
+        if d == 0u32 { break }
+        let digit: u32 = v / d
+        let rem: u32 = v % d
+        let next_s: bool = s || digit > 0u32
+        if next_s {
+            Uart.write_byte((digit + 48u32).to_u8())
+        }
+        continue(rem, d / 10u32, next_s)
+    }
+}
+
+// Write a temperature in tenths of deg C (e.g. 285 -> "28.5 C") over Uart.
+@overflow(wrap)
+pub fn uart_write_temp_x10(temp_x10: i32) needs { Uart } {
+    let abs_t: u32 = if temp_x10 < 0i32 {
+        Uart.write_byte(45u8)
+        (0i32 - temp_x10).to_u32()
+    } else {
+        temp_x10.to_u32()
+    }
+    uart_write_u32(abs_t / 10u32)
+    Uart.write_byte(46u8)
+    uart_write_u32(abs_t % 10u32)
+    Uart.write_byte(32u8)
+    Uart.write_byte(67u8)
+}
+
+test "stm32f446 temperature conversion math" {
+    // At V25 = 0.76 V => raw = 760 * 4095 / 3300 = 943 => ~25.0 C (250)
+    let t25 = stm32f446_temp_c_x10(943u32)
+    assert t25 >= 240i32 && t25 <= 260i32
+    // Higher voltage => higher temperature
+    assert stm32f446_temp_c_x10(1100u32) > t25
+}

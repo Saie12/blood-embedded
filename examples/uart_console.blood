@@ -1,0 +1,37 @@
+// Example 3: Interactive USB serial console over ST-LINK VCP (USART2, 115200 8N1).
+// Commands: '1' (49) = LED ON, '0' (48) = LED OFF, 't' (116) = toggle, '?' (63) = help.
+namespace uart_console
+
+pub fn handle_cmd(ch: u8) needs { blood_embedded.Led, blood_embedded.Uart } {
+    if ch == 49u8 {
+        blood_embedded.Led.set(true)
+        blood_embedded.uart_write_str("LD2=ON\r\n")
+    } else if ch == 48u8 {
+        blood_embedded.Led.set(false)
+        blood_embedded.uart_write_str("LD2=OFF\r\n")
+    } else if ch == 116u8 {
+        blood_embedded.Led.toggle()
+        blood_embedded.uart_write_str("LD2=TOGGLE\r\n")
+    } else if ch == 63u8 {
+        blood_embedded.uart_write_str("blood-embedded: [1]on [0]off [t]toggle [?]help\r\n")
+    } else {
+        blood_embedded.uart_write_str("err: unknown cmd (send ?)\r\n")
+    }
+}
+
+pub fn main() -> u8 {
+    provide { blood_embedded.Mmio, blood_embedded.NucleoLed, blood_embedded.NucleoUart } {
+        blood_embedded.Led.init()
+        blood_embedded.Uart.init()
+        blood_embedded.uart_write_str("\r\n== blood-embedded on NUCLEO-F446RE (zero C!) ==\r\n")
+        blood_embedded.uart_write_str("Send 1/0/t/? at 115200 8N1\r\n")
+        loop (_n: u32 = 0u32) {
+            if false { break }
+            if blood_embedded.Uart.try_read_byte() is .Some(ch) {
+                handle_cmd(ch)
+            }
+            continue(0u32)
+        }
+        0u8
+    }
+}

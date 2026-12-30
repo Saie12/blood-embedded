@@ -1,0 +1,75 @@
+// Peripheral Access Constants (PAC) for STM32F446RET6 (NUCLEO-F446RE).
+// Source: STMicroelectronics RM0390 Reference Manual (public documentation).
+namespace blood_embedded
+
+// --- Bus / Peripheral Base Addresses ---
+pub const RCC_BASE: u32        = 0x40023800u32
+pub const GPIOA_BASE: u32      = 0x40020000u32
+pub const GPIOC_BASE: u32      = 0x40020800u32
+pub const USART2_BASE: u32     = 0x40004400u32
+pub const ADC1_BASE: u32       = 0x40012000u32
+pub const ADC_COMMON_BASE: u32 = 0x40012300u32
+
+// --- RCC Registers ---
+pub const RCC_AHB1ENR: u32 = RCC_BASE + 0x30u32
+pub const RCC_APB1ENR: u32 = RCC_BASE + 0x40u32
+pub const RCC_APB2ENR: u32 = RCC_BASE + 0x44u32
+
+pub const RCC_AHB1ENR_GPIOAEN: u32 = 1u32 << 0u32
+pub const RCC_AHB1ENR_GPIOCEN: u32 = 1u32 << 2u32
+pub const RCC_APB1ENR_USART2EN: u32 = 1u32 << 17u32
+pub const RCC_APB2ENR_ADC1EN: u32 = 1u32 << 8u32
+
+// --- GPIO Registers ---
+pub const GPIO_MODER_OFFSET: u32 = 0x00u32
+pub const GPIO_PUPDR_OFFSET: u32 = 0x0Cu32
+pub const GPIO_IDR_OFFSET: u32   = 0x10u32
+pub const GPIO_ODR_OFFSET: u32   = 0x14u32
+pub const GPIO_BSRR_OFFSET: u32  = 0x18u32
+pub const GPIO_AFRL_OFFSET: u32  = 0x20u32
+
+pub const GPIOA_MODER: u32 = GPIOA_BASE + GPIO_MODER_OFFSET
+pub const GPIOA_ODR: u32   = GPIOA_BASE + GPIO_ODR_OFFSET
+pub const GPIOA_BSRR: u32  = GPIOA_BASE + GPIO_BSRR_OFFSET
+pub const GPIOA_AFRL: u32  = GPIOA_BASE + GPIO_AFRL_OFFSET
+
+pub const GPIOC_MODER: u32 = GPIOC_BASE + GPIO_MODER_OFFSET
+pub const GPIOC_PUPDR: u32 = GPIOC_BASE + GPIO_PUPDR_OFFSET
+pub const GPIOC_IDR: u32   = GPIOC_BASE + GPIO_IDR_OFFSET
+
+// NUCLEO-F446RE onboard pins
+pub const LD2_PIN: u32 = 5u32   // PA5 (green user LED)
+pub const B1_PIN: u32  = 13u32  // PC13 (blue user button, active-low)
+pub const TX2_PIN: u32 = 2u32   // PA2 (ST-LINK VCP TX, AF7)
+pub const RX2_PIN: u32 = 3u32   // PA3 (ST-LINK VCP RX, AF7)
+
+// --- USART2 Registers (16 MHz HSI default clock -> 115200 baud) ---
+pub const USART2_SR: u32  = USART2_BASE + 0x00u32
+pub const USART2_DR: u32  = USART2_BASE + 0x04u32
+pub const USART2_BRR: u32 = USART2_BASE + 0x08u32
+pub const USART2_CR1: u32 = USART2_BASE + 0x0Cu32
+
+pub const USART_SR_RXNE: u32 = 1u32 << 5u32
+pub const USART_SR_TXE: u32  = 1u32 << 7u32
+pub const USART_CR1_RE: u32  = 1u32 << 2u32
+pub const USART_CR1_TE: u32  = 1u32 << 3u32
+pub const USART_CR1_UE: u32  = 1u32 << 13u32
+pub const USART2_BRR_115200_HSI16: u32 = 139u32  // 16_000_000 / 115_200 ~= 138.89
+
+// --- ADC1 & Common Registers (Internal Temp Sensor on IN18) ---
+pub const ADC1_SR: u32    = ADC1_BASE + 0x00u32
+pub const ADC1_CR2: u32   = ADC1_BASE + 0x08u32
+pub const ADC1_SMPR1: u32 = ADC1_BASE + 0x0Cu32
+pub const ADC1_SQR1: u32  = ADC1_BASE + 0x2Cu32
+pub const ADC1_SQR3: u32  = ADC1_BASE + 0x34u32
+pub const ADC1_DR: u32    = ADC1_BASE + 0x4Cu32
+pub const ADC_CCR: u32    = ADC_COMMON_BASE + 0x04u32
+
+pub const ADC_SR_EOC: u32      = 1u32 << 1u32
+pub const ADC_CR2_ADON: u32    = 1u32 << 0u32
+pub const ADC_CR2_SWSTART: u32 = 1u32 << 30u32
+pub const ADC_CCR_TSVREFE: u32 = 1u32 << 23u32
+pub const ADC_TEMP_CH: u32     = 18u32
+
+// Default internal HSI clock frequency on reset (16 MHz)
+pub const HSI_CLOCK_HZ: u32 = 16000000u32

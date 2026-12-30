@@ -1,0 +1,31 @@
+// Example 4: On-chip STM32F446 internal temperature sensor (ADC1_IN18) -> USART2.
+// Reads the real silicon die temperature with zero external components!
+namespace temp_monitor
+
+pub fn report_once() needs { blood_embedded.Adc, blood_embedded.Uart } {
+    let raw = blood_embedded.Adc.read_temp_raw()
+    let temp_x10 = blood_embedded.stm32f446_temp_c_x10(raw)
+    blood_embedded.uart_write_str("ADC=")
+    blood_embedded.uart_write_u32(raw)
+    blood_embedded.uart_write_str("  DIE_TEMP=")
+    blood_embedded.uart_write_temp_x10(temp_x10)
+    blood_embedded.uart_write_str("\r\n")
+}
+
+pub fn main() -> u8 {
+    provide { blood_embedded.Mmio, blood_embedded.NucleoLed, blood_embedded.NucleoTimer, blood_embedded.NucleoUart, blood_embedded.NucleoAdc } {
+        blood_embedded.Led.init()
+        blood_embedded.Timer.init()
+        blood_embedded.Uart.init()
+        blood_embedded.Adc.init_temp_sensor()
+        blood_embedded.uart_write_str("\r\n== blood-embedded die temperature monitor ==\r\n")
+        loop (n: u32 = 0u32) {
+            if false { break }
+            blood_embedded.Led.toggle()
+            report_once()
+            blood_embedded.Timer.delay_ms(1000u32)
+            continue(n + 1u32)
+        }
+        0u8
+    }
+}

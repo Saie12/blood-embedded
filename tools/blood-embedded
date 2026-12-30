@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Unified CLI for blood-embedded (modeled cleanly after probe-rs / blood-esp).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="$HOME/.blood/bin:$PATH"
+export BLOOD_CPU="${BLOOD_CPU:-generic}"
+
+cmd="${1:-help}"
+shift || true
+
+usage() {
+  cat <<'EOF'
+blood-embedded — zero-C bare-metal Blood toolkit for STM32 NUCLEO-F446RE
+
+Usage:
+  blood-embedded doctor                Check installed toolchain & connected ST-LINK
+  blood-embedded check                 Run `blood check` on the workspace
+  blood-embedded test                  Run host unit tests & zero-heap budget checks
+  blood-embedded sim [example]         Run interactive Blood terminal simulator
+  blood-embedded build <entry> [-o D]  Compile pure Blood -> ARM Cortex-M4F ELF/BIN
+  blood-embedded size [firmware.elf]   Show Flash/SRAM section sizes
+  blood-embedded asm [firmware.elf]    Disassemble Thumb-2 machine code
+  blood-embedded flash [firmware.bin]  Upload to NUCLEO-F446RE over built-in ST-LINK
+  blood-embedded monitor [port]        Open ST-LINK USB serial console (115200 baud)
+EOF
+}
+
+case "$cmd" in
+  doctor)
+    echo "=== blood-embedded doctor ==="
+    for tool in blood clang ld.lld llvm-objdump llvm-size llvm-objcopy st-flash st-info openocd arm-none-eabi-objdump qemu-system-arm python3; do
+      if command -v "$tool" >/dev/null 2>&1; then
+        printf "  [ok] %-22s %s\n" "$tool" "$(command -v "$tool")"
+      else
+        printf "  [--] %-22s (missing)\n" "$tool"
+      fi
+    done
+    if command -v st-info >/dev/null 2>&1; then
+      echo "=== ST-LINK probe ==="
+      st-info --probe || true
+    fi
+    ;;
+  check)
+    cd "$ROOT" && blood check "$@"
+    ;;
+  test)
+    cd "$ROOT" && blood test "$@"
+    ;;
+  sim)
+    cd "$ROOT" && blood run blood_embedded.main -- "$@"
+    ;;
+  build)
+    entry="${1:-blink_sos.main}"
+    shift || true
+    cd "$ROOT" && python3 "$ROOT/compiler/ir_pipeline/retarget_cm4.py" "$entry" "$@"
+    ;;
+  size)
+    elf="${1:-$ROOT/build/nucleo-f446re/firmware.elf}"
+    if command -v llvm-size >/dev/null 2>&1; then
+      llvm-size "$elf"
+    else
+      size "$elf"
+    fi
+    ;;
+  asm)
+    elf="${1:-$ROOT/build/nucleo-f446re/firmware.elf}"
+    llvm-objdump -d "$elf" | head -n 120
+    ;;
+  flash)
+    bin="${1:-$ROOT/build/nucleo-f446re/firmware.bin}"
+    if [ ! -f "$bin" ]; then
+      echo "error: $bin not found — run 'blood-embedded build' first" >&2
+      exit 1
+    fi
+    if command -v st-flash >/dev/null 2>&1; then
+      st-flash --reset write "$bin" 0x08000000
+    elif command -v openocd >/dev/null 2>&1; then
+      elf="${bin%.bin}.elf"
+      openocd -f board/st_nucleo_f4.cfg -c "program $elf verify reset exit"
+    else
+      echo "error: install 'stlink' or 'openocd' to flash over ST-LINK USB" >&2
+      exit 1
+    fi
+    ;;
+  monitor)
+    port="${1:-/dev/ttyACM0}"
+    if [ ! -e "$port" ]; then
+      echo "error: serial port $port not found (is NUCLEO-F446RE plugged in?)" >&2
+      exit 1
+    fi
+    stty -F "$port" 115200 cs8 -cstopb -parenb raw -echo
+    echo "Connected to $port at 115200 8N1 (Ctrl+C to exit)..."
+    cat "$port"
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  *)
+    echo "unknown command: $cmd" >&2
+    usage
+    exit 1
+    ;;
+esac

@@ -1,0 +1,83 @@
+// Example 2: Debounced button (B1, PC13) cycling LED modes (LD2, PA5).
+namespace button_modes
+
+@derive(Eq, Copy)
+pub enum LedMode {
+    Off,
+    SlowBlink,
+    FastBlink,
+    Pulse,
+}
+
+pub fn next_mode(mode: LedMode) -> LedMode {
+    match mode {
+        .Off => .SlowBlink,
+        .SlowBlink => .FastBlink,
+        .FastBlink => .Pulse,
+        .Pulse => .Off,
+    }
+}
+
+pub fn mode_period_ms(mode: LedMode) -> u32 {
+    match mode {
+        .Off => 250u32,
+        .SlowBlink => 600u32,
+        .FastBlink => 120u32,
+        .Pulse => 60u32,
+    }
+}
+
+pub fn mode_led_on(mode: LedMode, tick: u32) -> bool {
+    match mode {
+        .Off => false,
+        .SlowBlink | .FastBlink => (tick % 2u32) == 0u32,
+        .Pulse => (tick % 8u32) == 0u32,
+    }
+}
+
+// Pure edge-detecting debounce step: triggers on rising press after 2 stable samples.
+pub struct ButtonState {
+    pub stable_pressed: bool
+    pub count: u8
+}
+
+pub fn debounce_step(st: ButtonState, raw_pressed: bool) -> (ButtonState, bool) {
+    if raw_pressed == st.stable_pressed {
+        (ButtonState { stable_pressed: st.stable_pressed, count: 0u8 }, false)
+    } else if st.count >= 2u8 {
+        let next = ButtonState { stable_pressed: raw_pressed, count: 0u8 }
+        (next, raw_pressed)
+    } else {
+        (ButtonState { stable_pressed: st.stable_pressed, count: st.count + 1u8 }, false)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { blood_embedded.Mmio, blood_embedded.NucleoLed, blood_embedded.NucleoButton, blood_embedded.NucleoTimer } {
+        blood_embedded.Led.init()
+        blood_embedded.Button.init()
+        blood_embedded.Timer.init()
+        loop (mode: LedMode = .SlowBlink, btn: ButtonState = ButtonState { stable_pressed: false, count: 0u8 }, tick: u32 = 0u32) {
+            if false { break }
+            let (next_btn, pressed_edge) = debounce_step(btn, blood_embedded.Button.is_pressed())
+            let next_m = if pressed_edge { next_mode(mode) } else { mode }
+            blood_embedded.Led.set(mode_led_on(next_m, tick))
+            blood_embedded.Timer.delay_ms(mode_period_ms(next_m))
+            continue(next_m, next_btn, tick + 1u32)
+        }
+        0u8
+    }
+}
+
+test "button debounce rejects glitches and cycles modes" {
+    let s0 = ButtonState { stable_pressed: false, count: 0u8 }
+    let (s1, e1) = debounce_step(s0, true)
+    assert !e1
+    let (s2, e2) = debounce_step(s1, false)
+    assert !e2 && s2.count == 0u8
+    let (s3, _) = debounce_step(s2, true)
+    let (s4, _) = debounce_step(s3, true)
+    let (s5, e5) = debounce_step(s4, true)
+    assert e5 && s5.stable_pressed
+    assert next_mode(.Pulse) == .Off
+}

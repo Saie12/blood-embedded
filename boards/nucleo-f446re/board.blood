@@ -1,0 +1,128 @@
+// STM32 NUCLEO-F446RE board support layers — 100% pure Blood (zero .c files!).
+// Hardware register access routes through `extern service Mmio`, whose 4 tiny
+// symbols are LTO-inlined from `compiler/rt/cortex_m4_rt.ll` to single LDR/STR
+// Thumb-2 instructions.
+namespace blood_embedded
+
+pub extern service Mmio {
+    fn read32(addr: u32) -> u32 = "mmio_read32"
+    fn write32(addr: u32, val: u32) = "mmio_write32"
+    fn nop() = "cpu_nop"
+    fn wfi() = "cpu_wfi"
+}
+
+@overflow(wrap)
+priv fn mmio_modify(addr: u32, clear_mask: u32, set_mask: u32) needs { Mmio } {
+    let cur = Mmio.read32(addr)
+    let cleared = cur & (0xFFFFFFFFu32 ^ clear_mask)
+    Mmio.write32(addr, cleared | set_mask)
+}
+
+pub layer NucleoLed: Led needs { Mmio } {
+    fn init() {
+        // Enable GPIOA clock and set PA5 (LD2) as general-purpose output (01)
+        mmio_modify(RCC_AHB1ENR, 0u32, RCC_AHB1ENR_GPIOAEN)
+        mmio_modify(GPIOA_MODER, 3u32 << (LD2_PIN * 2u32), 1u32 << (LD2_PIN * 2u32))
+    }
+
+    fn set(on: bool) {
+        if on {
+            Mmio.write32(GPIOA_BSRR, 1u32 << LD2_PIN)
+        } else {
+            Mmio.write32(GPIOA_BSRR, 1u32 << (LD2_PIN + 16u32))
+        }
+    }
+
+    fn toggle() {
+        let odr = Mmio.read32(GPIOA_ODR)
+        Mmio.write32(GPIOA_ODR, odr ^ (1u32 << LD2_PIN))
+    }
+}
+
+pub layer NucleoButton: Button needs { Mmio } {
+    fn init() {
+        // Enable GPIOC clock and set PC13 (B1) as input (00)
+        mmio_modify(RCC_AHB1ENR, 0u32, RCC_AHB1ENR_GPIOCEN)
+        mmio_modify(GPIOC_MODER, 3u32 << (B1_PIN * 2u32), 0u32)
+    }
+
+    fn is_pressed() -> bool {
+        // B1 on NUCLEO-F446RE is active-low (0 when pressed)
+        (Mmio.read32(GPIOC_IDR) & (1u32 << B1_PIN)) == 0u32
+    }
+}
+
+pub layer NucleoTimer: Timer needs { Mmio } {
+    fn init() {}
+
+    @overflow(wrap)
+    fn delay_ms(ms: u32) {
+        // Calibrated busy-wait loop for 16 MHz HSI default clock (~1 ms / iteration)
+        loop (outer: u32 = ms) {
+            if outer == 0u32 { break }
+            loop (inner: u32 = 3200u32) {
+                if inner == 0u32 { break }
+                Mmio.nop()
+                continue(inner - 1u32)
+            }
+            continue(outer - 1u32)
+        }
+    }
+}
+
+pub layer NucleoUart: Uart needs { Mmio } {
+    fn init() {
+        // Enable GPIOA and USART2 clocks
+        mmio_modify(RCC_AHB1ENR, 0u32, RCC_AHB1ENR_GPIOAEN)
+        mmio_modify(RCC_APB1ENR, 0u32, RCC_APB1ENR_USART2EN)
+        // Configure PA2 (TX) and PA3 (RX) as Alternate Function 7 (USART2)
+        mmio_modify(GPIOA_MODER, (3u32 << 4u32) | (3u32 << 6u32), (2u32 << 4u32) | (2u32 << 6u32))
+        mmio_modify(GPIOA_AFRL, (0xFu32 << 8u32) | (0xFu32 << 12u32), (7u32 << 8u32) | (7u32 << 12u32))
+        // 115200 baud @ 16 MHz HSI, enable UE | TE | RE
+        Mmio.write32(USART2_BRR, USART2_BRR_115200_HSI16)
+        Mmio.write32(USART2_CR1, USART_CR1_UE | USART_CR1_TE | USART_CR1_RE)
+    }
+
+    fn write_byte(b: u8) {
+        loop (guard: u32 = 100000u32) {
+            if guard == 0u32 { break }
+            if (Mmio.read32(USART2_SR) & USART_SR_TXE) != 0u32 { break }
+            continue(guard - 1u32)
+        }
+        Mmio.write32(USART2_DR, b.to_u32())
+    }
+
+    fn try_read_byte() -> Option<u8> {
+        if (Mmio.read32(USART2_SR) & USART_SR_RXNE) != 0u32 {
+            .Some((Mmio.read32(USART2_DR) & 0xFFu32).to_u8())
+        } else {
+            .None
+        }
+    }
+}
+
+pub layer NucleoAdc: Adc needs { Mmio } {
+    fn init_temp_sensor() {
+        // Enable ADC1 clock, turn on internal temperature sensor (TSVREFE)
+        mmio_modify(RCC_APB2ENR, 0u32, RCC_APB2ENR_ADC1EN)
+        mmio_modify(ADC_CCR, 0u32, ADC_CCR_TSVREFE)
+        // Sample time for channel 18 = 480 cycles (0b111 at bits [26:24])
+        mmio_modify(ADC1_SMPR1, 7u32 << 24u32, 7u32 << 24u32)
+        // Single conversion sequence: channel 18 (internal temperature)
+        Mmio.write32(ADC1_SQR1, 0u32)
+        Mmio.write32(ADC1_SQR3, ADC_TEMP_CH)
+        // Power on ADC1
+        mmio_modify(ADC1_CR2, 0u32, ADC_CR2_ADON)
+    }
+
+    fn read_temp_raw() -> u32 {
+        // Start single software conversion
+        mmio_modify(ADC1_CR2, 0u32, ADC_CR2_SWSTART)
+        loop (guard: u32 = 100000u32) {
+            if guard == 0u32 { break }
+            if (Mmio.read32(ADC1_SR) & ADC_SR_EOC) != 0u32 { break }
+            continue(guard - 1u32)
+        }
+        Mmio.read32(ADC1_DR) & 0x0FFFu32
+    }
+}

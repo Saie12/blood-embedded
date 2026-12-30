@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Clang/LLVM
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+
+      - name: Install pinned Blood toolchain
+        run: |
+          VER="$(cat .blood-version)"
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "$VER"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Check & test Blood code (host simulator)
+        run: |
+          blood check
+          blood test
+          blood run blood_embedded.main
+
+      - name: Build STM32F446RE firmware (zero C)
+        run: |
+          ./tools/blood-embedded build blink_sos.main
+          ./tools/blood-embedded size
