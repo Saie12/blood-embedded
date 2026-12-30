@@ -11,96 +11,102 @@
 [![Docs](https://img.shields.io/badge/Docs-Website-27272a.svg)](https://saie12.github.io/blood-embedded/)
 [![CI](https://github.com/Saie12/blood-embedded/actions/workflows/ci.yml/badge.svg)](https://github.com/Saie12/blood-embedded/actions/workflows/ci.yml)
 
-[Docs Website](https://saie12.github.io/blood-embedded/) · [Quick Start](#-quick-start) · [Benchmarks](#-size-comparison-stm32f446re) · [Agent Prompts](#-paste-into-your-coding-agent) · [Contributing](#-contributing)
+[Docs Website](https://saie12.github.io/blood-embedded/) · [Quick Start](#-quick-start) · [Benchmarks](#-size-comparison-stm32f446re) · [Architecture](#-how-it-works) · [Agent Prompts](#-paste-into-your-coding-agent) · [Contributing](#-contributing)
 
 </div>
 
 ---
 
-> **Note:** `blood-embedded` is an **early experimental project**, not a replacement for Embedded C or Embedded Rust. Blood (`0.0.27`) is pre-alpha, its cryptography/TLS are unaudited, and it is **not certified** for MISRA, automotive (ISO 26262), medical (IEC 62304), or aerospace (DO-178C) use. It is an independent community repo — see [NOTICE.md](NOTICE.md).
+> **Note:** `blood-embedded` is an **experimental community project**, not a replacement for Embedded C or Embedded Rust. Blood (`0.0.27`) is pre-alpha, its cryptography/TLS are unaudited, and it is **not certified** for MISRA, automotive (ISO 26262), medical (IEC 62304), or aerospace (DO-178C). See [NOTICE.md](NOTICE.md).
 
 ## 🤔 Why Try Blood on Microcontrollers?
 
-Embedded C has 30+ years of battle-tested drivers, HALs, and certifications — and isn't going anywhere. So why build this?
+Embedded C has 30+ years of battle-tested drivers and tooling — this repo isn't trying to replace it. Instead, we explore two practical questions:
 
-- **Fast companion workflow with AI agents:** Blood checks edits in a fraction of a second (`blood check`) and lets you declare hardware access explicitly (`needs { Led, Uart }`). That makes it easy for developers and AI agents to prototype, test, and swap real hardware for a simulator without touching a board.
-- **Honest curiosity:** Can a young, AI-friendly systems language produce small, predictable code on tight 32-bit flash budgets? We tested it on a real **STM32 NUCLEO-F446RE** to find out with real numbers instead of guesses.
-- **Write once, test on your laptop, run on silicon:** Every example targets `hal/` service contracts. Swap `SimLed`/`SimUart` for `NucleoLed`/`NucleoUart` to go from laptop tests to real hardware.
-
-## 🔍 How This Repo Works (Transparently)
-
-- **App, HAL, register maps, board layers, simulator, and examples** are written in unmodified **Blood `0.0.27`**.
-- Because upstream Blood does not yet natively ship ARM Cortex-M targets, a small build script (`compiler/ir_pipeline/retarget_cm4.py`) takes Blood's freestanding 32-bit LLVM IR (`--target wasm32-unknown-unknown --emit ir`), retargets it to `thumbv7em-none-eabihf`, and links it with a minimal LLVM IR runtime (`compiler/rt/cortex_m4_rt.ll`) and linker script (`compiler/rt/stm32f446.ld`) via `ld.lld`.
+1. **Can Blood work as a fast companion with AI agents?** Blood re-checks edits in a fraction of a second (`blood check`) and declares hardware access explicitly (`needs { Led, Uart }`), making it easy to prototype, test, and swap simulators for hardware.
+2. **How small is Blood on real Cortex-M4F flash?** We compiled Blood alongside optimized **Embedded C**, **Embedded C++**, and **Embedded Rust**, and **flashed and readback-verified all four** on a physical **STM32 NUCLEO-F446RE**.
 
 ---
 
-## 🚀 Quick Start
+## 🧭 How It Works
 
-### 1. Try in the Simulator (No Board Required)
+```mermaid
+flowchart LR
+    A["Firmware Example<br/>(examples/*.blood)"] --> B["HAL Services<br/>(hal/hal.blood)"]
+    B --> C["Host Simulator<br/>(sim/terminal_board.blood)"]
+    B --> D["NUCLEO-F446RE Layers<br/>(boards/ + pac/)"]
+    C --> E["blood test / blood run<br/>(Laptop, no hardware)"]
+    D --> F["Blood 32-bit IR<br/>(--emit ir)"]
+    F --> G["retarget_cm4.py +<br/>cortex_m4_rt.ll + stm32f446.ld"]
+    G --> H["firmware.elf / .bin<br/>(ST-LINK USB)"]
+```
+
+- **App, HAL, PAC, board layers, simulator, and examples** are written in unmodified **Blood `0.0.27`**.
+- **Target lowering** currently uses `compiler/ir_pipeline/retarget_cm4.py` and a tiny LLVM IR runtime (`compiler/rt/cortex_m4_rt.ll`) because upstream Blood does not yet natively ship ARM Cortex-M targets (tracked in [`anomalyco/blood#12207`](https://github.com/anomalyco/blood/issues/12207)).
+
+---
+
+## 📊 Most-Optimized 4-Language Comparison (`STM32F446RE` `blink_sos`)
+
+Every implementation below runs the exact same 18-step SOS Morse pattern and 4,000-iteration delay loop, shares the exact same `compiler/rt/stm32f446.ld` linker script and 16-word Cortex-M4F vector table, and was **flashed and byte-exact readback verified on real STM32F446RET6 silicon**:
+
+| Language & Flags | Source Code | Flash (`.text`) | RAM | Insns | Hardware Readback |
+|---|---|---:|---:|---:|---|
+| **Embedded C** (`arm-none-eabi-gcc -Os -flto`) | [`bench/blink_sos/blink_sos.c`](bench/blink_sos/blink_sos.c) | **236 B** | 0 B | 65 | ✅ `236 / 236` B |
+| **Embedded C** (`clang -Oz`) | [`bench/blink_sos/blink_sos.c`](bench/blink_sos/blink_sos.c) | **252 B** | 0 B | 76 | ✅ `252 / 252` B |
+| **Embedded C++** (`clang++ -Oz -fno-exceptions -fno-rtti`) | [`bench/blink_sos/blink_sos.cpp`](bench/blink_sos/blink_sos.cpp) | **256 B** | 0 B | 77 | ✅ `256 / 256` B |
+| **Embedded Rust** (`no_std -Oz`, `panic=abort`) | [`bench/blink_sos/blink_sos.rs`](bench/blink_sos/blink_sos.rs) | **264 B** | 0 B | 81 | ✅ `264 / 264` B |
+| **Blood** (`blood-embedded --opt s`) | [`examples/blink_sos.blood`](examples/blink_sos.blood) | **284 B** | 0 B | 82 | ✅ `284 / 284` B |
+
+> **Reproduce locally:** `./bench/blink_sos/run_bench.sh` (pass `--keep` to keep all `.bin` files for flashing). Full methodology in [bench/blink_sos/README.md](bench/blink_sos/README.md). These are minimal zero-heap images; larger apps grow in every language as formatting, drivers, or allocators are added.
+
+---
+
+## 📟 Hardware Verification (`STM32 NUCLEO-F446RE`)
+
+All four Blood examples run on the laptop simulator **and** on physical STM32F446RET6 silicon (512 KB Flash, 128 KB SRAM) over a single Mini-USB cable (built-in **ST-LINK/V2-1**):
+
+| Example | Entry | Best Opt | Flash (`.text`) | RAM | Hardware Check |
+|---|---|---:|---:|---:|---|
+| `blink_sos` | `blink_sos.main` | `--opt s` | **284 B** | 0 B | SOS Morse on `LD2` (`PA5`) |
+| `button_modes` | `button_modes.main` | `--opt z` | **688 B** | 0 B | 6 distinct modes, 20 ms debounced `B1` (`PC13`) |
+| `temp_monitor` | `temp_monitor.main` | `--opt z` | **1,504 B** | 0 B | Live `ADC1_IN18` over `/dev/ttyACM0`: `ADC=947  DIE_TEMP=26.0 C` |
+| `uart_console` | `uart_console.main` | `--opt s` | **2,208 B** | 0 B | Bidirectional `USART2` 115200 8N1 (`?` → help, `1` → `LD2=ON`) |
+
+---
+
+## 🚀 Quick Start (Step-by-Step)
 
 ```bash
+# 1. Clone and check tools
 git clone https://github.com/Saie12/blood-embedded.git
 cd blood-embedded
 ./tools/blood-embedded doctor
+
+# 2. Check, test, and run the laptop simulator (no board needed!)
 ./tools/blood-embedded check
 ./tools/blood-embedded test
 ./tools/blood-embedded sim
-```
 
-### 2. Build & Flash to STM32 NUCLEO-F446RE
-
-Every NUCLEO-F446RE includes a built-in **ST-LINK/V2-1** programmer and USB serial port over one Mini-USB cable:
-
-```bash
-./tools/blood-embedded build button_modes.main
+# 3. Build for STM32 NUCLEO-F446RE (use --opt z for button_modes / temp_monitor)
+./tools/blood-embedded build button_modes.main --opt z
 ./tools/blood-embedded size
 ./tools/blood-embedded asm
-./tools/blood-embedded flash
-```
 
-For interactive serial examples (`uart_console.main`, `temp_monitor.main`):
-```bash
+# 4. Flash over built-in ST-LINK USB (~0.44 s)
+./tools/blood-embedded flash
+
+# 5. For serial examples (uart_console.main / temp_monitor.main):
 ./tools/blood-embedded monitor
 ```
 
-*(You can also drag-and-drop `firmware.bin` onto the mounted `NOD_F446RE` drive, or load `firmware.elf` directly in [Wokwi](docs/wokwi.md).)*
-
----
-
-## 📟 Hardware Verification
-
-All four examples were built, flashed over ST-LINK/V2-1 (`~0.44 s`), and checked on a physical **STM32 NUCLEO-F446RE** (`STM32F446RET6`, 512 KB Flash, 128 KB SRAM):
-
-| Example | Entry | Flash (`.text`) | RAM | Tested On |
-|---|---|---:|---:|---|
-| `blink_sos` | `blink_sos.main` | **284 B** | **0 B** | Real NUCLEO-F446RE (SOS Morse on `LD2`/`PA5`) |
-| `button_modes` | `button_modes.main` | **856 B** | **0 B** | Real NUCLEO-F446RE (6 modes, 20 ms debounced `B1`/`PC13`) |
-| `temp_monitor` | `temp_monitor.main` | **1,804 B** | **0 B** | Real NUCLEO-F446RE (`ADC1_IN18` → `/dev/ttyACM0`: `ADC=947  DIE_TEMP=26.0 C`, `ADC=945  DIE_TEMP=25.0 C`) |
-| `uart_console` | `uart_console.main` | **2,208 B** | **0 B** | Real NUCLEO-F446RE (`USART2` 115200 8N1: `?` → help, `1` → `LD2=ON`) |
-
----
-
-## 📊 Size Comparison (`STM32F446RE` `blink_sos`)
-
-Each target below implements the same `blink_sos` logic and shares the exact same `compiler/rt/stm32f446.ld` linker script and 16-word Cortex-M4F vector table ([full methodology & scripts](bench/blink_sos/README.md)):
-
-| Target | Flash (`.text`) | RAM | Insns | Status |
-|---|---:|---:|---:|---|
-| Embedded C (`arm-none-eabi-gcc -Os`) | 244 B | 0 B | 68 | Compiled & measured |
-| Embedded C (`clang -Oz`) | 256 B | 0 B | 77 | Compiled & measured |
-| Embedded Rust (`no_std -Oz`, `panic=abort`) | 264 B | 0 B | 81 | Compiled & measured |
-| **Blood (`blood-embedded`, `-Os`)** | **284 B** | **0 B** | **82** | **Compiled, flashed & run on silicon** |
-| Embedded Rust (`no_std -Os`, `panic=abort`) | 300 B | 0 B | 83 | Compiled & measured |
-| Embedded C (`clang -Os`) | 308 B | 0 B | 85 | Compiled & measured |
-| Embedded C++ (`clang++ -Os -fno-exceptions -fno-rtti`) | 308 B | 0 B | 85 | Compiled & measured |
-
-> **Honest note:** Only the Blood binary above has been flashed & run on the physical board in this benchmark run — the C, C++, and Rust baselines were compiled and measured on the same linker script for fair size comparison. Reproduce locally with `./bench/blink_sos/run_bench.sh`. Also, this compares minimal zero-heap logic; adding allocators, formatting, or vendor drivers increases binary size in every language.
+*(Also supports drag-and-drop onto `NOD_F446RE` and direct `.elf` upload in [Wokwi](docs/wokwi.md). Full guaranteed setup walkthrough on the [docs website](https://saie12.github.io/blood-embedded/#quickstart).)*
 
 ---
 
 ## 🤖 Paste Into Your Coding Agent
 
-Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, or **Antigravity**. More prompts in **[docs/agents.md](docs/agents.md)** · Machine-readable summary: **[llms.txt](llms.txt)**.
+Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, or **Antigravity**. Full list in **[docs/agents.md](docs/agents.md)** · Machine-readable summary: **[llms.txt](llms.txt)**.
 
 **Try & simulate (no board required):**
 ```text
@@ -109,38 +115,16 @@ Clone https://github.com/Saie12/blood-embedded, read llms.txt and README.md, run
 
 **Contribute a new board (`boards/<your-board>/`):**
 ```text
-I want to contribute support for <YOUR_BOARD_NAME> to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and docs/adding-a-board.md first. Using the chip's public reference manual, create pac/<chip>/regs.blood, boards/<board>/board.blood implementing hal/ services, and compiler/rt/<chip>.ld. Verify with ./tools/blood-embedded check, test, and build, and note clearly whether you tested on hardware, QEMU, or simulator only.
-```
-
----
-
-## 🗂️ Repository Layout
-
-```text
-blood-embedded/
-├── hal/                     # Blood `service` contracts (Led, Button, Timer, Uart, Adc)
-├── pac/stm32f446/           # STM32F446RET6 register constants (RM0390)
-├── boards/nucleo-f446re/    # NUCLEO-F446RE board layers (`NucleoLed`, `NucleoUart`, ...)
-├── sim/                     # Laptop terminal simulator (zero hardware needed)
-├── examples/                # blink_sos, button_modes, uart_console, temp_monitor
-├── bench/blink_sos/         # Reproducible Blood / C / C++ / Rust size benchmark
-├── compiler/
-│   ├── rt/                  # Minimal Cortex-M4F LLVM IR runtime & linker script
-│   └── ir_pipeline/         # `retarget_cm4.py` (Blood 32-bit IR -> thumbv7em-none-eabihf)
-├── site/                    # Neutral light/dark HTML docs website (GitHub Pages)
-├── tools/blood-embedded     # Unified CLI (doctor, check, test, sim, build, size, asm, flash, monitor)
-├── docs/                    # agents.md, adding-a-board.md, roadmap.md, wokwi.md
-└── llms.txt                 # Machine-readable guide for AI agents
+I want to contribute support for <YOUR_BOARD_NAME> to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and docs/adding-a-board.md first. Create pac/<chip>/regs.blood, boards/<board>/board.blood implementing hal/ services, and compiler/rt/<chip>.ld. Verify with ./tools/blood-embedded check, test, and build, and note whether you tested on hardware, QEMU, or simulator only.
 ```
 
 ---
 
 ## 🤝 Contributing
 
-New boards, peripheral maps, drivers, examples, QEMU setups, and docs are all welcome!
+New boards, peripheral maps, drivers, examples, Wokwi templates, and docs are warmly welcome!
 - Read **[CONTRIBUTING.md](CONTRIBUTING.md)** and **[docs/adding-a-board.md](docs/adding-a-board.md)**.
-- Check **[docs/roadmap.md](docs/roadmap.md)** for good first ideas (more STM32 Nucleo boards, Arduino Uno R3 experiments, SRAM allocator adapter, Wokwi `diagram.json` templates, hardware benchmark runs for C/C++/Rust).
-- Be clear in PRs whether your change was tested on physical hardware, QEMU, or the host simulator.
+- Browse **[docs/roadmap.md](docs/roadmap.md)** for open ideas (more STM32 Nucleo families, Arduino Uno R3 experiments, SRAM allocator adapter, interrupt ring buffers).
 
 ## 📄 License & Attribution
 

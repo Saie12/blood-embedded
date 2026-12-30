@@ -7,18 +7,13 @@ namespace blink_sos
 pub fn sos_step(step: u32) -> (bool, u32) {
     let s = step % 18u32
     if s < 6u32 {
-        // S: dot-dot-dot (short)
         ((s % 2u32) == 0u32, 150u32)
     } else if s < 12u32 {
-        // O: dash-dash-dash (long)
         let on = (s % 2u32) == 0u32
         (on, if on { 450u32 } else { 150u32 })
-    } else if s < 18u32 {
-        // S: dot-dot-dot (short) + word gap on last step
+    } else {
         let on = (s % 2u32) == 0u32
         (on, if s == 17u32 { 900u32 } else { 150u32 })
-    } else {
-        (false, 900u32)
     }
 }
 

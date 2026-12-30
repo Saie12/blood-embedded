@@ -236,7 +236,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Retarget Blood LLVM IR to STM32F446RE Cortex-M4F")
     parser.add_argument("entry", help="Blood entry function (e.g. blood_embedded.blink_sos_hw)")
     parser.add_argument("-o", "--out", default=str(ROOT / "build" / "nucleo-f446re"), help="Output directory")
-    parser.add_argument("--opt", default="s", choices=["0", "1", "2", "3", "s", "z"], help="LLVM optimization level")
+    parser.add_argument("--opt", default="s", choices=["0", "1", "2", "3", "s", "z"], help="LLVM optimization level (try 'z' for larger apps; 's' for smallest blink_sos)")
     args = parser.parse_args()
 
     try:

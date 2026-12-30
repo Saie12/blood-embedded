@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>blood-embedded — Documentation</title>
-  <meta name="description" content="Experimental toolkit, HAL, simulator, and STM32F446RE benchmarks for running Blood on microcontrollers." />
+  <meta name="description" content="Experimental toolkit, HAL, simulator, and hardware-verified STM32F446RE benchmarks comparing Blood, C, C++, and Rust." />
   <script>
     (function () {
       try {
@@ -30,8 +30,11 @@
       --accent-fg: #fafafa;
       --bar: #a1a1aa;
       --bar-active: #27272a;
-      --note-bg: #f4f4f5;
-      --note-border: #d4d4d8;
+      --svg-bg: #ffffff;
+      --svg-box: #f4f4f5;
+      --svg-stroke: #a1a1aa;
+      --svg-accent-box: #27272a;
+      --svg-accent-fg: #fafafa;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -48,46 +51,36 @@
       --accent-fg: #18181b;
       --bar: #52525b;
       --bar-active: #e4e4e7;
-      --note-bg: #1c1c20;
-      --note-border: #3f3f46;
+      --svg-bg: #18181b;
+      --svg-box: #242429;
+      --svg-stroke: #52525b;
+      --svg-accent-box: #e4e4e7;
+      --svg-accent-fg: #18181b;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
-      margin: 0;
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; font-family: var(--sans);
+      background: var(--bg); color: var(--text);
       line-height: 1.65;
       transition: background 0.15s ease, color 0.15s ease;
     }
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
     a:hover { text-decoration-color: var(--text); }
     code {
-      font-family: var(--mono);
-      font-size: 0.9em;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 1px 5px;
-      border-radius: 5px;
+      font-family: var(--mono); font-size: 0.88em;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px;
     }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 22px; }
     header {
       position: sticky; top: 0; z-index: 10;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
+      background: var(--bg); border-bottom: 1px solid var(--border);
     }
-    nav {
-      display: flex; align-items: center; justify-content: space-between;
-      height: 58px; gap: 14px;
-    }
-    .brand {
-      display: flex; align-items: center; gap: 8px;
-      font-weight: 700; font-size: 15px; letter-spacing: -0.02em;
-      text-decoration: none; color: var(--text);
-    }
-    .nav-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .nav-links { display: flex; gap: 16px; font-size: 14px; }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; letter-spacing: -0.02em; text-decoration: none; color: var(--text); }
+    .nav-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .nav-links { display: flex; gap: 14px; font-size: 13.5px; }
     .nav-links a { color: var(--muted); text-decoration: none; }
     .nav-links a:hover { color: var(--text); }
     .theme-btn {
@@ -96,60 +89,57 @@
       font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: var(--sans);
     }
     .theme-btn:hover { background: var(--surface-2); }
-    .hero { padding: 58px 0 38px; }
+    .hero { padding: 56px 0 36px; }
     .eyebrow {
-      display: inline-block;
-      font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-      color: var(--muted);
-      padding: 3px 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 999px;
-      background: var(--surface);
+      display: inline-block; font-size: 12px; font-weight: 600;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--muted); padding: 3px 10px;
+      border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface);
     }
-    h1 {
-      font-size: clamp(2rem, 4.8vw, 3.1rem);
-      line-height: 1.12;
-      letter-spacing: -0.03em;
-      margin: 16px 0 14px;
-    }
-    .lead { font-size: 1.08rem; color: var(--muted); max-width: 680px; margin: 0 0 26px; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    h1 { font-size: clamp(2rem, 4.6vw, 3rem); line-height: 1.12; letter-spacing: -0.03em; margin: 16px 0 14px; }
+    .lead { font-size: 1.07rem; color: var(--muted); max-width: 700px; margin: 0 0 24px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
     .btn {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 9px 16px; border-radius: 8px;
-      font-size: 14px; font-weight: 600;
-      text-decoration: none;
-      border: 1px solid var(--border-strong);
+      padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--border-strong);
       background: var(--surface); color: var(--text);
     }
     .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
     .btn:hover { opacity: 0.9; }
     .callout {
-      background: var(--note-bg);
-      border: 1px solid var(--note-border);
-      border-left: 3px solid var(--accent);
-      border-radius: 8px;
-      padding: 13px 16px;
-      font-size: 13.5px;
-      color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent); border-radius: 8px;
+      padding: 13px 16px; font-size: 13.5px; color: var(--muted);
     }
     .callout strong { color: var(--text); }
-    section { padding: 38px 0; border-top: 1px solid var(--border); }
-    h2 { font-size: 1.45rem; letter-spacing: -0.02em; margin: 0 0 8px; }
-    .sec-lead { color: var(--muted); margin: 0 0 20px; font-size: 0.97rem; max-width: 720px; }
+    section { padding: 40px 0; border-top: 1px solid var(--border); }
+    h2 { font-size: 1.48rem; letter-spacing: -0.02em; margin: 0 0 8px; }
+    h3 { font-size: 1.05rem; margin: 18px 0 8px; }
+    .sec-lead { color: var(--muted); margin: 0 0 22px; font-size: 0.97rem; max-width: 730px; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-    }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
     .card-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); }
-    .card-value { font-size: 1.5rem; font-weight: 700; font-family: var(--mono); margin: 4px 0 4px; }
+    .card-value { font-size: 1.48rem; font-weight: 700; font-family: var(--mono); margin: 4px 0; }
     .card-note { font-size: 13px; color: var(--muted); margin: 0; }
-    .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-    .reason h3 { font-size: 1rem; margin: 0 0 6px; }
-    .reason p { font-size: 0.92rem; color: var(--muted); margin: 0; }
+    .diagram-box {
+      background: var(--svg-bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; overflow-x: auto;
+    }
+    .diagram-box svg { display: block; width: 100%; height: auto; max-width: 900px; margin: 0 auto; }
+    .steps { display: grid; gap: 12px; }
+    .step {
+      display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px 16px;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 999px;
+      background: var(--accent); color: var(--accent-fg);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 13px; font-family: var(--mono); margin-top: 2px;
+    }
+    .step-title { font-weight: 700; font-size: 0.96rem; margin-bottom: 4px; }
+    .step-expect { font-size: 12.5px; color: var(--subtle); margin-top: 6px; }
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .tab {
       background: var(--surface); border: 1px solid var(--border);
@@ -158,28 +148,22 @@
     }
     .tab.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
     .codebox {
-      position: relative;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px 68px 16px 16px;
-      font-family: var(--mono);
-      font-size: 12.8px;
-      line-height: 1.58;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
+      position: relative; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 66px 14px 15px; font-family: var(--mono);
+      font-size: 12.6px; line-height: 1.56; overflow-x: auto;
+      white-space: pre-wrap; word-break: break-word;
     }
-    .codebox.pre { white-space: pre; padding-right: 16px; }
+    .codebox.raw { white-space: pre; padding-right: 15px; }
     .copy-btn {
-      position: absolute; top: 10px; right: 10px;
+      position: absolute; top: 9px; right: 9px;
       background: var(--surface-2); border: 1px solid var(--border-strong);
-      color: var(--text); font-size: 12px; font-weight: 600;
-      padding: 4px 9px; border-radius: 6px; cursor: pointer; font-family: var(--sans);
+      color: var(--text); font-size: 11.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 6px; cursor: pointer; font-family: var(--sans);
     }
     .copy-btn:hover { background: var(--border); }
     .hidden { display: none; }
-    .chart { margin: 8px 0 22px; }
+    .chart { margin: 6px 0 20px; }
     .bar-row { display: grid; grid-template-columns: 245px 1fr 68px; gap: 12px; align-items: center; margin: 9px 0; font-size: 13px; }
     .bar-track { height: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--bar); border-radius: 999px; }
@@ -190,11 +174,12 @@
     th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); background: var(--surface-2); }
     tr.active-row td { background: var(--surface-2); font-weight: 600; }
     tr:last-child td { border-bottom: 0; }
-    .tag {
-      display: inline-block; font-size: 11.5px; font-family: var(--mono);
-      padding: 2px 7px; border-radius: 5px;
-      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--muted);
+    details {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; padding: 12px 15px; margin-bottom: 10px;
     }
+    summary { font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+    details p { margin: 8px 0 0; font-size: 0.92rem; color: var(--muted); }
     footer { padding: 28px 0 48px; border-top: 1px solid var(--border); font-size: 13px; color: var(--subtle); }
     @media (max-width: 640px) {
       .nav-links { display: none; }
@@ -209,11 +194,12 @@
         <a class="brand" href="#">🩸 blood-embedded</a>
         <div class="nav-right">
           <div class="nav-links">
-            <a href="#why">Why</a>
-            <a href="#agents">Agent Prompts</a>
+            <a href="#architecture">Architecture</a>
+            <a href="#hardware">Hardware</a>
+            <a href="#quickstart">Quick Start</a>
             <a href="#benchmark">Benchmarks</a>
-            <a href="#examples">Examples</a>
-            <a href="#contributing">Contribute</a>
+            <a href="#code">Code Tour</a>
+            <a href="#agents">Agents</a>
             <a href="https://github.com/Saie12/blood-embedded">GitHub ↗</a>
           </div>
           <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">Dark mode</button>
@@ -224,47 +210,239 @@
 
   <main class="wrap">
     <div class="hero">
-      <span class="eyebrow">MIT License · Experimental · STM32 NUCLEO-F446RE</span>
+      <span class="eyebrow">MIT License · Hardware Verified · STM32 NUCLEO-F446RE</span>
       <h1>Exploring Blood on real microcontrollers.</h1>
       <p class="lead">
-        A community HAL, peripheral register map, laptop simulator, and ARM Cortex-M4F retargeting pipeline
-        for testing <a href="https://github.com/anomalyco/blood">Blood</a> firmware logic alongside AI coding agents.
+        A community HAL, peripheral register map, laptop simulator, and reproducible Cortex-M4F benchmarks
+        comparing <a href="https://github.com/anomalyco/blood">Blood</a>, Embedded C, Embedded C++, and Embedded Rust —
+        all flashed and verified on physical STM32F446RET6 silicon.
       </p>
       <div class="actions">
-        <a class="btn primary" href="https://github.com/Saie12/blood-embedded">View Repository</a>
-        <a class="btn" href="https://github.com/Saie12/blood-embedded/releases/tag/v0.1.1">Download .bin Release</a>
-        <a class="btn" href="#agents">Copy Agent Prompt</a>
+        <a class="btn primary" href="#quickstart">Start in 2 Minutes</a>
+        <a class="btn" href="https://github.com/Saie12/blood-embedded">GitHub Repo</a>
+        <a class="btn" href="https://github.com/Saie12/blood-embedded/releases">Releases (.bin)</a>
       </div>
       <div class="callout">
-        <strong>Honest scope:</strong> This project is an experiment, not a replacement for Embedded C or Embedded Rust.
-        Blood (<code>0.0.27</code>) is pre-alpha, its cryptography/TLS are unaudited, and it is <strong>not certified</strong> for
-        MISRA, ISO 26262, IEC 62304, or DO-178C. App, HAL, PAC, and board code are unmodified Blood; a thin LLVM IR
-        retargeting step currently lowers 32-bit IR to <code>thumbv7em-none-eabihf</code>.
+        <strong>Honest scope:</strong> This project is an experimental companion for exploring Blood alongside AI coding agents — not a replacement for Embedded C or Embedded Rust.
+        Blood (<code>0.0.27</code>) is pre-alpha, its cryptography/TLS are unaudited, and it is <strong>not certified</strong> for MISRA, ISO 26262, IEC 62304, or DO-178C.
       </div>
     </div>
 
-    <section id="why">
-      <h2>Why try Blood on embedded hardware?</h2>
-      <p class="sec-lead">Embedded C has decades of proven drivers and tooling. This project asks a focused question: where does a young, effect-typed language help as a fast companion today?</p>
-      <div class="reasons">
-        <div class="card reason">
-          <h3>⚡ Fast agent feedback loops</h3>
-          <p><code>blood check</code> re-checks edits in a fraction of a second, making it comfortable to iterate with OpenCode, Claude Code, Codex, or Antigravity.</p>
+    <section id="architecture">
+      <h2>Architecture Diagram</h2>
+      <p class="sec-lead">Write firmware logic once against Blood <code>service</code> contracts in <code>hal/</code>. Run the exact same logic on your laptop simulator or lower it to ARM Cortex-M4F machine code.</p>
+      <div class="diagram-box">
+        <svg viewBox="0 0 880 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="blood-embedded dual-target architecture diagram">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
+            </marker>
+          </defs>
+          <!-- App -->
+          <rect x="20" y="90" width="160" height="70" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="100" y="120" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Examples &amp; Apps</text>
+          <text x="100" y="139" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="ui-monospace, monospace">examples/*.blood</text>
+
+          <!-- HAL -->
+          <rect x="225" y="90" width="160" height="70" rx="10" fill="var(--svg-accent-box)" stroke="var(--svg-accent-box)" stroke-width="1.5"/>
+          <text x="305" y="120" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">HAL Services</text>
+          <text x="305" y="139" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="11" opacity="0.85" font-family="ui-monospace, monospace">Led Button Timer Uart Adc</text>
+
+          <!-- Top branch: Simulator -->
+          <rect x="440" y="24" width="180" height="68" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="530" y="53" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Host Simulator</text>
+          <text x="530" y="72" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="ui-monospace, monospace">sim/terminal_board.blood</text>
+
+          <rect x="670" y="24" width="190" height="68" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="765" y="53" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Laptop Tests &amp; Sim</text>
+          <text x="765" y="72" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="ui-monospace, monospace">blood test / blood run</text>
+
+          <!-- Bottom branch: Hardware -->
+          <rect x="440" y="158" width="180" height="68" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="530" y="187" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">STM32F446 Layers</text>
+          <text x="530" y="206" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="ui-monospace, monospace">boards/ + pac/stm32f446</text>
+
+          <rect x="670" y="158" width="190" height="68" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="765" y="182" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">Cortex-M4F Pipeline</text>
+          <text x="765" y="199" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="ui-monospace, monospace">retarget_cm4.py + ld.lld</text>
+          <text x="765" y="214" text-anchor="middle" fill="var(--subtle)" font-size="10.5" font-family="ui-monospace, monospace">ST-LINK → NUCLEO-F446RE</text>
+
+          <!-- Arrows -->
+          <line x1="180" y1="125" x2="223" y2="125" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr)"/>
+          <path d="M 385 110 L 415 110 L 415 58 L 438 58" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr)"/>
+          <path d="M 385 140 L 415 140 L 415 192 L 438 192" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr)"/>
+          <line x1="620" y1="58" x2="668" y2="58" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr)"/>
+          <line x1="620" y1="192" x2="668" y2="192" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+    </section>
+
+    <section id="hardware">
+      <h2>NUCLEO-F446RE Onboard Peripherals</h2>
+      <p class="sec-lead">No external breadboards or wires required. Everything used in all four examples is built directly onto the STM32 NUCLEO-F446RE over a single Mini-USB cable.</p>
+      <div class="diagram-box">
+        <svg viewBox="0 0 880 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="STM32 NUCLEO-F446RE block diagram">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
+            </marker>
+          </defs>
+          <!-- Laptop / USB -->
+          <rect x="20" y="75" width="150" height="72" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="95" y="106" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Laptop (USB)</text>
+          <text x="95" y="126" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="ui-monospace, monospace">/dev/ttyACM0 · st-flash</text>
+
+          <!-- ST-LINK -->
+          <rect x="220" y="75" width="160" height="72" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="300" y="103" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">ST-LINK/V2-1</text>
+          <text x="300" y="121" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="ui-monospace, monospace">SWD Flash + Debug</text>
+          <text x="300" y="136" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="ui-monospace, monospace">Virtual COM (115200)</text>
+
+          <!-- MCU -->
+          <rect x="430" y="45" width="195" height="132" rx="12" fill="var(--svg-accent-box)" stroke="var(--svg-accent-box)" stroke-width="1.5"/>
+          <text x="527" y="84" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="14" font-weight="700" font-family="system-ui, sans-serif">STM32F446RET6</text>
+          <text x="527" y="106" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="11" opacity="0.88" font-family="ui-monospace, monospace">ARM Cortex-M4F</text>
+          <text x="527" y="126" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="11" opacity="0.88" font-family="ui-monospace, monospace">512 KB Flash @ 0x08000000</text>
+          <text x="527" y="144" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="11" opacity="0.88" font-family="ui-monospace, monospace">128 KB SRAM @ 0x20000000</text>
+          <text x="527" y="162" text-anchor="middle" fill="var(--svg-accent-fg)" font-size="10.5" opacity="0.75" font-family="ui-monospace, monospace">16 MHz HSI default clock</text>
+
+          <!-- Peripherals -->
+          <rect x="680" y="20" width="180" height="48" rx="9" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="770" y="42" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">LD2 User LED</text>
+          <text x="770" y="58" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="ui-monospace, monospace">PA5 · GPIOA_BSRR</text>
+
+          <rect x="680" y="86" width="180" height="48" rx="9" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="770" y="108" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">B1 User Button</text>
+          <text x="770" y="124" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="ui-monospace, monospace">PC13 · Active-Low IDR</text>
+
+          <rect x="680" y="152" width="180" height="48" rx="9" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="770" y="174" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">Die Temp Sensor</text>
+          <text x="770" y="190" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="ui-monospace, monospace">ADC1_IN18 · Internal</text>
+
+          <!-- Connections -->
+          <line x1="170" y1="111" x2="218" y2="111" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+          <line x1="380" y1="100" x2="428" y2="100" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="380" y1="126" x2="428" y2="126" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+          <path d="M 625 78 L 652 78 L 652 44 L 678 44" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="625" y1="110" x2="678" y2="110" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <path d="M 625 144 L 652 144 L 652 176 L 678 176" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr2)"/>
+        </svg>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Guaranteed Step-by-Step Quick Start</h2>
+      <p class="sec-lead">Follow these steps in order — each one prints a clear pass message before you move to the next.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <div class="step-title">Install prerequisites</div>
+            <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>sudo dnf install clang lld llvm arm-none-eabi-gcc-cs openocd stlink python3   # Fedora
+# Older x86-64 CPUs without AVX2 (e.g. Celeron): export BLOOD_CPU=generic</div>
+            <div class="step-expect">Blood <code>0.0.27</code>: install from <a href="https://github.com/anomalyco/blood">anomalyco/blood</a> (or <a href="https://github.com/rain-sicken/blood-legacy">rain-sicken/blood-legacy</a> for non-AVX2 CPUs).</div>
+          </div>
         </div>
-        <div class="card reason">
-          <h3>🔌 Hardware as explicit services</h3>
-          <p>Functions declare <code>needs { Led, Uart }</code>. Swap <code>SimLed</code> on your laptop for <code>NucleoLed</code> on the STM32 without changing example logic.</p>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <div class="step-title">Clone &amp; run doctor</div>
+            <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>git clone https://github.com/Saie12/blood-embedded.git && cd blood-embedded
+./tools/blood-embedded doctor</div>
+            <div class="step-expect">Expect <code>[ok]</code> next to <code>blood</code>, <code>clang</code>, <code>ld.lld</code>, <code>llvm-objdump</code>, <code>llvm-size</code>, <code>llvm-objcopy</code>, <code>st-flash</code>, and <code>python3</code>.</div>
+          </div>
         </div>
-        <div class="card reason">
-          <h3>📏 Honest footprint checks</h3>
-          <p>We measure real Flash and RAM bytes on a shared linker script and test all four examples directly on an STM32 NUCLEO-F446RE over ST-LINK.</p>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <div class="step-title">Check, test &amp; run laptop simulator (no board needed)</div>
+            <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>./tools/blood-embedded check
+./tools/blood-embedded test
+./tools/blood-embedded sim</div>
+            <div class="step-expect">Expect <code>ok: check</code>, <code>3 passed, 0 failed</code> (including zero-heap budget test), and simulated LED / UART / ADC output.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div>
+            <div class="step-title">Build for STM32 NUCLEO-F446RE</div>
+            <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>./tools/blood-embedded build button_modes.main --opt z
+./tools/blood-embedded size</div>
+            <div class="step-expect">Expect <code>text=688, data=0, bss=0</code> (<code>button_modes</code>) or <code>text=284</code> for <code>blink_sos.main --opt s</code>.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div>
+            <div class="step-title">Flash over USB &amp; test serial output</div>
+            <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>./tools/blood-embedded flash
+# Or try live temperature monitor:
+./tools/blood-embedded build temp_monitor.main --opt z && ./tools/blood-embedded flash && ./tools/blood-embedded monitor</div>
+            <div class="step-expect">Expect <code>Flash written and verified! jolly good!</code> (~0.44 s). Press blue <strong>B1</strong> button to cycle 6 LED modes!</div>
+          </div>
         </div>
       </div>
     </section>
 
+    <section id="benchmark">
+      <h2>Most-Optimized 4-Language Benchmark (All Verified on Silicon!)</h2>
+      <p class="sec-lead">Every target implements the exact same <code>blink_sos</code> logic, shares <code>compiler/rt/stm32f446.ld</code> and the 16-word Cortex-M4F vector table, and was <strong>flashed and byte-exact readback verified on the physical STM32F446RET6</strong>.</p>
+      <div class="chart">
+        <div class="bar-row"><div>Embedded C (GCC -Os -flto)</div><div class="bar-track"><div class="bar-fill" style="width:83%"></div></div><div style="font-family:var(--mono)">236 B</div></div>
+        <div class="bar-row"><div>Embedded C (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:89%"></div></div><div style="font-family:var(--mono)">252 B</div></div>
+        <div class="bar-row"><div>Embedded C++ (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div><div style="font-family:var(--mono)">256 B</div></div>
+        <div class="bar-row"><div>Embedded Rust (no_std -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:93%"></div></div><div style="font-family:var(--mono)">264 B</div></div>
+        <div class="bar-row"><div><strong>Blood (blood-embedded -Os)</strong></div><div class="bar-track"><div class="bar-fill active" style="width:100%"></div></div><div style="font-family:var(--mono)"><strong>284 B</strong></div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Target</th><th>Source</th><th>Flash</th><th>RAM</th><th>Insns</th><th>STM32F446 Readback</th></tr></thead>
+          <tbody>
+            <tr><td>Embedded C (GCC -Os -flto)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.c"><code>blink_sos.c</code></a></td><td>236 B</td><td>0 B</td><td>65</td><td>236 / 236 B matched</td></tr>
+            <tr><td>Embedded C (Clang -Oz)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.c"><code>blink_sos.c</code></a></td><td>252 B</td><td>0 B</td><td>76</td><td>252 / 252 B matched</td></tr>
+            <tr><td>Embedded C++ (Clang -Oz)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.cpp"><code>blink_sos.cpp</code></a></td><td>256 B</td><td>0 B</td><td>77</td><td>256 / 256 B matched</td></tr>
+            <tr><td>Embedded Rust (no_std -Oz)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.rs"><code>blink_sos.rs</code></a></td><td>264 B</td><td>0 B</td><td>81</td><td>264 / 264 B matched</td></tr>
+            <tr class="active-row"><td>Blood (blood-embedded -Os)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/examples/blink_sos.blood"><code>blink_sos.blood</code></a></td><td>284 B</td><td>0 B</td><td>82</td><td>284 / 284 B matched</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="card-note" style="margin-top:12px;">Reproduce with <code>./bench/blink_sos/run_bench.sh</code> (add <code>--keep</code> to save all <code>.bin</code> files). All 4 Blood examples use 0 B RAM: <code>blink_sos</code> 284 B, <code>button_modes</code> 688 B (<code>--opt z</code>), <code>temp_monitor</code> 1,504 B (<code>--opt z</code>), <code>uart_console</code> 2,208 B (<code>--opt s</code>).</p>
+    </section>
+
+    <section id="code">
+      <h2>Code Tour</h2>
+      <p class="sec-lead">See how clean Blood's effect-based HAL looks for embedded firmware.</p>
+      <h3>1. Define hardware as a Blood service (<code>hal/hal.blood</code>)</h3>
+      <div class="codebox raw">pub service Led {
+    fn init()
+    fn set(on: bool)
+    fn toggle()
+}</div>
+      <h3>2. Write portable firmware logic (<code>examples/blink_sos.blood</code>)</h3>
+      <div class="codebox raw">@overflow(wrap)
+pub fn sos_step(step: u32) -> (bool, u32) {
+    let s = step % 18u32
+    if s < 6u32 {
+        ((s % 2u32) == 0u32, 150u32)
+    } else if s < 12u32 {
+        let on = (s % 2u32) == 0u32
+        (on, if on { 450u32 } else { 150u32 })
+    } else {
+        let on = (s % 2u32) == 0u32
+        (on, if s == 17u32 { 900u32 } else { 150u32 })
+    }
+}</div>
+      <h3>3. Swap simulator vs real STM32 at the entry point</h3>
+      <div class="codebox raw">// On real NUCLEO-F446RE:
+provide { blood_embedded.Mmio, blood_embedded.NucleoLed, blood_embedded.NucleoTimer } { ... }
+
+// On laptop tests (no hardware plugged in):
+provide { blood_embedded.SimLed, blood_embedded.SimTimer } { ... }</div>
+    </section>
+
     <section id="agents">
       <h2>Paste into your coding agent</h2>
-      <p class="sec-lead">Separate copy-paste prompts for trying the simulator, flashing hardware, reproducing benchmarks, or contributing.</p>
+      <p class="sec-lead">Copy-paste prompts for OpenCode, Claude Code, Codex, Cursor, or Antigravity.</p>
       <div class="tabs" role="tablist">
         <button class="tab active" onclick="showTab('try', this)">Try &amp; Simulate</button>
         <button class="tab" onclick="showTab('flash', this)">Flash Hardware</button>
@@ -273,92 +451,45 @@
         <button class="tab" onclick="showTab('driver', this)">Add Driver / Example</button>
       </div>
       <div id="tab-try" class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>Clone https://github.com/Saie12/blood-embedded, read llms.txt and README.md, run ./tools/blood-embedded doctor, check, test, and sim. If Blood is missing, install Blood 0.0.27 from https://github.com/anomalyco/blood (or rain-sicken/blood-legacy if my CPU lacks AVX2).</div>
-      <div id="tab-flash" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>In https://github.com/Saie12/blood-embedded, read llms.txt and README.md. Install any missing tools (clang, lld, llvm, stlink, python3). Check my connected board with ./tools/blood-embedded doctor, build button_modes.main, print llvm-size, and flash it over ST-LINK with ./tools/blood-embedded flash.</div>
-      <div id="tab-bench" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>In https://github.com/Saie12/blood-embedded, run ./bench/blink_sos/run_bench.sh and print the Flash, RAM, and instruction-count table comparing Blood, Embedded C (GCC/Clang), Embedded C++, and Embedded Rust (no_std). Note any missing compilers.</div>
-      <div id="tab-board" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>I want to contribute support for &lt;YOUR_BOARD_NAME&gt; to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and docs/adding-a-board.md first. Create pac/&lt;chip&gt;/regs.blood, boards/&lt;board&gt;/board.blood implementing hal/ services, and compiler/rt/&lt;chip&gt;.ld. Verify with ./tools/blood-embedded check, test, and build, and state whether you tested on hardware, QEMU, or sim only.</div>
-      <div id="tab-driver" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>I want to contribute &lt;EXAMPLE_OR_DRIVER_NAME&gt; to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and hal/hal.blood first. Target hal/ service contracts so it works in sim/ and boards/nucleo-f446re/, include a @budget(max_heap_allocs: 0) unit test, and verify with check, test, sim, and build.</div>
+      <div id="tab-flash" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>In https://github.com/Saie12/blood-embedded, read llms.txt and README.md. Install any missing tools (clang, lld, llvm, stlink, python3). Check my connected board with ./tools/blood-embedded doctor, build button_modes.main --opt z, print llvm-size, and flash it over ST-LINK with ./tools/blood-embedded flash.</div>
+      <div id="tab-bench" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>In https://github.com/Saie12/blood-embedded, run ./bench/blink_sos/run_bench.sh and print the Flash, RAM, and instruction-count table comparing Blood, Embedded C (GCC/Clang), Embedded C++, and Embedded Rust (no_std).</div>
+      <div id="tab-board" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>I want to contribute support for &lt;YOUR_BOARD_NAME&gt; to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and docs/adding-a-board.md first. Create pac/&lt;chip&gt;/regs.blood, boards/&lt;board&gt;/board.blood implementing hal/ services, and compiler/rt/&lt;chip&gt;.ld. Verify with ./tools/blood-embedded check, test, and build.</div>
+      <div id="tab-driver" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>I want to contribute &lt;EXAMPLE_OR_DRIVER_NAME&gt; to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and hal/hal.blood first. Target hal/ service contracts so it runs in sim/ and boards/nucleo-f446re/, include a @budget(max_heap_allocs: 0) unit test, and verify with check, test, sim, and build.</div>
     </section>
 
-    <section id="benchmark">
-      <h2>Size comparison (<code>blink_sos</code>, STM32F446RE)</h2>
-      <p class="sec-lead">Same <code>stm32f446.ld</code> linker script, 16-word vector table, <code>RCC</code>/<code>GPIOA</code> registers, SOS logic, and 4,000-iter delay loop. Reproduce with <code>./bench/blink_sos/run_bench.sh</code>.</p>
-      <div class="chart">
-        <div class="bar-row"><div>Embedded C (GCC -Os)</div><div class="bar-track"><div class="bar-fill" style="width:79%"></div></div><div style="font-family:var(--mono)">244 B</div></div>
-        <div class="bar-row"><div>Embedded C (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:83%"></div></div><div style="font-family:var(--mono)">256 B</div></div>
-        <div class="bar-row"><div>Embedded Rust (no_std -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:86%"></div></div><div style="font-family:var(--mono)">264 B</div></div>
-        <div class="bar-row"><div><strong>Blood (blood-embedded -Os)</strong></div><div class="bar-track"><div class="bar-fill active" style="width:92%"></div></div><div style="font-family:var(--mono)"><strong>284 B</strong></div></div>
-        <div class="bar-row"><div>Embedded Rust (no_std -Os)</div><div class="bar-track"><div class="bar-fill" style="width:97%"></div></div><div style="font-family:var(--mono)">300 B</div></div>
-        <div class="bar-row"><div>Embedded C (Clang -Os)</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div style="font-family:var(--mono)">308 B</div></div>
-        <div class="bar-row"><div>Embedded C++ (Clang -Os)</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div style="font-family:var(--mono)">308 B</div></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Target</th><th>Flash (.text)</th><th>RAM</th><th>Insns</th><th>Verification</th></tr></thead>
-          <tbody>
-            <tr><td>Embedded C (GCC -Os)</td><td>244 B</td><td>0 B</td><td>68</td><td>Compiled &amp; measured</td></tr>
-            <tr><td>Embedded C (Clang -Oz)</td><td>256 B</td><td>0 B</td><td>77</td><td>Compiled &amp; measured</td></tr>
-            <tr><td>Embedded Rust (no_std -Oz, panic=abort)</td><td>264 B</td><td>0 B</td><td>81</td><td>Compiled &amp; measured</td></tr>
-            <tr class="active-row"><td>Blood (blood-embedded, -Os)</td><td>284 B</td><td>0 B</td><td>82</td><td>Flashed &amp; run on NUCLEO-F446RE</td></tr>
-            <tr><td>Embedded Rust (no_std -Os, panic=abort)</td><td>300 B</td><td>0 B</td><td>83</td><td>Compiled &amp; measured</td></tr>
-            <tr><td>Embedded C (Clang -Os)</td><td>308 B</td><td>0 B</td><td>85</td><td>Compiled &amp; measured</td></tr>
-            <tr><td>Embedded C++ (Clang -Os, no-exc/rtti)</td><td>308 B</td><td>0 B</td><td>85</td><td>Compiled &amp; measured</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="card-note" style="margin-top:12px;">
-        <strong>Transparency note:</strong> Only the Blood image above was flashed &amp; run on physical hardware in this benchmark pass;
-        the C, C++, and Rust baselines were compiled and measured with the same linker script for size comparison.
-        Real-world firmware sizes grow in every language once allocators, formatting, or vendor drivers are linked.
-      </p>
-    </section>
-
-    <section id="examples">
-      <h2>Hardware-verified examples</h2>
-      <p class="sec-lead">All four examples run on the laptop simulator and on a real STM32 NUCLEO-F446RE over its built-in ST-LINK/V2-1 USB cable.</p>
-      <div class="cards">
-        <div class="card"><div class="card-label">blink_sos</div><div class="card-value">284 B</div><p class="card-note">SOS Morse on <code>LD2</code> (<code>PA5</code>). Verified on silicon &amp; zero-heap tested.</p></div>
-        <div class="card"><div class="card-label">button_modes</div><div class="card-value">856 B</div><p class="card-note">6 distinct modes with 20 ms debounced <code>B1</code> (<code>PC13</code>) polling.</p></div>
-        <div class="card"><div class="card-label">temp_monitor</div><div class="card-value">1,804 B</div><p class="card-note">Live on-chip <code>ADC1_IN18</code> over USB: <code>ADC=947  DIE_TEMP=26.0 C</code>.</p></div>
-        <div class="card"><div class="card-label">uart_console</div><div class="card-value">2,208 B</div><p class="card-note">Bidirectional <code>USART2</code> 115200 8N1 (<code>?</code>, <code>1</code>, <code>0</code>, <code>t</code>).</p></div>
-      </div>
-      <div class="codebox pre" style="margin-top:16px;">Blood app + hal/ + pac/ + boards/     (unmodified Blood 0.0.27)
-        │
-        ├── provide { SimLed, SimUart, ... }  ──▶ laptop simulator &amp; blood test
-        │
-        └── blood build --target wasm32-unknown-unknown --emit ir
-                │  retarget_cm4.py  (retargets to thumbv7em-none-eabihf)
-                │  + compiler/rt/cortex_m4_rt.ll  (vector table + volatile MMIO)
-                │  + compiler/rt/stm32f446.ld     (512 KB Flash, 128 KB SRAM)
-                ▼
-            ld.lld --gc-sections ──▶ firmware.elf / firmware.bin ──▶ ST-LINK USB</div>
-    </section>
-
-    <section id="contributing">
-      <h2>Contributing</h2>
-      <p class="sec-lead">Contributions are welcome — boards, peripheral maps, drivers, examples, hardware benchmark verification for C/C++/Rust, Wokwi configs, and docs.</p>
-      <p>
-        <span class="tag">MIT License</span>
-        <span class="tag">CONTRIBUTING.md</span>
-        <span class="tag">docs/adding-a-board.md</span>
-        <span class="tag">docs/roadmap.md</span>
-        <span class="tag">llms.txt</span>
-      </p>
-      <p class="card-note">See <a href="https://github.com/Saie12/blood-embedded/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> for the PR checklist. Please always state clearly whether your change was tested on real hardware, QEMU, or simulator only.</p>
+    <section id="faq">
+      <h2>Troubleshooting &amp; FAQ</h2>
+      <details>
+        <summary>Blood prints "CPU ISA level is lower than required"</summary>
+        <p>Official Linux Blood binaries target <code>x86-64-v3</code> (AVX2). On older CPUs (e.g. Celeron N4020), use <code>rain-sicken/blood-legacy</code> and export <code>BLOOD_CPU=generic</code> in your shell profile.</p>
+      </details>
+      <details>
+        <summary>Can I flash NUCLEO-F446RE without installing ST-LINK tools?</summary>
+        <p>Yes — every Nucleo mounts a small USB drive (<code>NOD_F446RE</code>). Drag-and-drop <code>firmware.bin</code> onto it to flash and reset automatically.</p>
+      </details>
+      <details>
+        <summary>Is this MISRA / ISO 26262 / IEC 62304 / DO-178C compliant?</summary>
+        <p>No. Blood is pre-alpha and has no safety certification. Treat this repo as an experimental learning and prototyping platform alongside Embedded C and Rust.</p>
+      </details>
+      <details>
+        <summary>What about Arduino Uno R3 or ESP32?</summary>
+        <p>For ESP32-C6 (RISC-V), check out <a href="https://github.com/nskier/blood-esp">nskier/blood-esp</a>. Arduino Uno R3 (8-bit AVR, 2 KB RAM) is on our <a href="https://github.com/Saie12/blood-embedded/blob/main/docs/roadmap.md">roadmap</a> for pure integer logic experiments.</p>
+      </details>
     </section>
   </main>
 
   <footer>
     <div class="wrap">
       MIT License · Independent community project (not affiliated with Anomaly, STMicroelectronics, Arduino, or Espressif).
-      Inspired by <a href="https://github.com/nskier/blood-esp">nskier/blood-esp</a> and <a href="https://github.com/anomalyco/blood">anomalyco/blood</a>.
+      Upstream Cortex-M tracking: <a href="https://github.com/anomalyco/blood/issues/12207">anomalyco/blood#12207</a>.
+      See <a href="https://github.com/Saie12/blood-embedded/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> &amp; <a href="https://github.com/Saie12/blood-embedded/blob/main/llms.txt">llms.txt</a>.
     </div>
   </footer>
 
   <script>
     function updateThemeLabel() {
       const btn = document.getElementById('themeToggle');
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      btn.textContent = isDark ? 'Light mode' : 'Dark mode';
+      btn.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
     }
     function toggleTheme() {
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

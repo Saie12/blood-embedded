@@ -22,11 +22,10 @@ static void delay_ms(uint32_t ms) {
             __asm volatile("nop");
 }
 
-static void sos_step(uint32_t step, uint32_t *on, uint32_t *ms) {
-    uint32_t s = step % 18u;
-    if (s < 6u) { *on = ((s % 2u) == 0u); *ms = 150u; }
-    else if (s < 12u) { *on = ((s % 2u) == 0u); *ms = *on ? 450u : 150u; }
-    else { *on = ((s % 2u) == 0u); *ms = (s == 17u) ? 900u : 150u; }
+static inline void sos_step(uint32_t s, uint32_t *on, uint32_t *ms) {
+    if (s >= 18u) s %= 18u;
+    *on = (s & 1u) == 0u;
+    *ms = (s == 17u) ? 900u : ((*on && s >= 6u && s < 12u) ? 450u : 150u);
 }
 
 void Reset_Handler(void) {

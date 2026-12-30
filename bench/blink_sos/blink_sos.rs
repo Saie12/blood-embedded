@@ -59,17 +59,18 @@ fn delay_ms(ms: u32) {
     }
 }
 
+#[inline(always)]
 fn sos_step(step: u32) -> (bool, u32) {
-    let s = step % 18;
-    if s < 6 {
-        ((s % 2) == 0, 150)
-    } else if s < 12 {
-        let on = (s % 2) == 0;
-        (on, if on { 450 } else { 150 })
+    let s = if step < 18 { step } else { step % 18 };
+    let on = (s & 1) == 0;
+    let ms = if s == 17 {
+        900
+    } else if on && (6..12).contains(&s) {
+        450
     } else {
-        let on = (s % 2) == 0;
-        (on, if s == 17 { 900 } else { 150 })
-    }
+        150
+    };
+    (on, ms)
 }
 
 #[unsafe(no_mangle)]
