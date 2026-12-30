@@ -472,7 +472,7 @@ provide { blood_embedded.SimLed, blood_embedded.SimTimer } { ... }</div>
       <h2>Troubleshooting &amp; FAQ</h2>
       <details>
         <summary>Blood prints "CPU ISA level is lower than required"</summary>
-        <p>Official Linux Blood binaries target <code>x86-64-v3</code> (AVX2). On older CPUs (e.g. Celeron N4020), use <code>rain-sicken/blood-legacy</code> and export <code>BLOOD_CPU=generic</code> in your shell profile.</p>
+        <p>Official Linux Blood binaries target <code>x86-64-v3</code> (AVX2). On older or low-end x86-64 CPUs without AVX2 (e.g. pre-Haswell, Pentium, or entry-level chips), use <code>rain-sicken/blood-legacy</code> and export <code>BLOOD_CPU=generic</code> in your shell profile.</p>
       </details>
       <details>
         <summary>Can I flash NUCLEO-F446RE without installing ST-LINK tools?</summary>
