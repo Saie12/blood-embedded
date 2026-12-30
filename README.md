@@ -98,7 +98,12 @@ git clone https://github.com/Saie12/blood-embedded.git
 cd blood-embedded
 ./tools/blood-embedded doctor
 
-# 2. Check, test, and run the laptop simulator (no board needed!)
+# 2. Check, test, and run the laptop simulator directly with Blood (no board needed!)
+#    Entry point: main.blood (blood_embedded.main) · Hardware example: examples/blink_sos.blood
+blood check
+blood test
+blood run
+#    Or via the wrapper script:
 ./tools/blood-embedded check
 ./tools/blood-embedded test
 ./tools/blood-embedded sim
@@ -115,7 +120,7 @@ cd blood-embedded
 ./tools/blood-embedded monitor
 ```
 
-*(Also supports drag-and-drop onto `NOD_F446RE` and direct `.elf` upload in [Wokwi](docs/wokwi.md). On Windows, run `python compiler/ir_pipeline/retarget_cm4.py button_modes.main` directly or use WSL/Git Bash.)*
+*(Entry point: [`main.blood`](main.blood) · examples: [`blink_sos.blood`](examples/blink_sos.blood), [`button_modes.blood`](examples/button_modes.blood), [`temp_monitor.blood`](examples/temp_monitor.blood), [`uart_console.blood`](examples/uart_console.blood). Also supports drag-and-drop onto `NOD_F446RE` and direct `.elf` upload in [Wokwi](docs/wokwi.md). On Windows, run `python compiler/ir_pipeline/retarget_cm4.py button_modes.main` directly or use WSL/Git Bash.)*
 
 ---
 
