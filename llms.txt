@@ -1,0 +1,35 @@
+# blood-embedded
+
+> Zero-C bare-metal embedded toolkit, HAL, simulator, and examples for the Blood programming language (STM32 NUCLEO-F446RE). MIT-licensed. Experimental pre-alpha — not certified for safety-critical or production firmware.
+
+## Important Distinction
+
+- Application code, HAL (`hal/hal.blood`), register constants (`pac/stm32f446/regs.blood`), board layers (`boards/nucleo-f446re/board.blood`), simulator (`sim/terminal_board.blood`), and all examples (`examples/*.blood`) are **100% pure, unmodified Blood 0.0.27**.
+- Because upstream Blood does not yet natively ship ARM Cortex-M targets, `compiler/ir_pipeline/retarget_cm4.py` retargets Blood's freestanding 32-bit LLVM IR (`--target wasm32-unknown-unknown --emit ir`) to `thumbv7em-none-eabihf` and links with `compiler/rt/cortex_m4_rt.ll` (zero-C vector table + volatile MMIO) and `compiler/rt/stm32f446.ld` via `ld.lld`.
+
+## Commands
+
+- `./tools/blood-embedded doctor` — verify tools and probe ST-LINK
+- `./tools/blood-embedded check` — `blood check`
+- `./tools/blood-embedded test` — `blood test` (includes `@budget(max_heap_allocs: 0)`)
+- `./tools/blood-embedded sim` — run laptop terminal simulator (no hardware required)
+- `./tools/blood-embedded build <entry>` — build ELF/BIN (`blink_sos.main`, `button_modes.main`, `uart_console.main`, `temp_monitor.main`)
+- `./tools/blood-embedded size` — print Flash/RAM usage
+- `./tools/blood-embedded asm` — disassemble Thumb-2 output
+- `./tools/blood-embedded flash` — upload over built-in ST-LINK/V2-1 (`0x08000000`)
+- `./tools/blood-embedded monitor` — open `/dev/ttyACM0` at 115200 8N1
+- `./bench/blink_sos/run_bench.sh` — reproduce Blood vs C vs C++ vs Rust size benchmark
+
+## Verified Hardware Results (STM32 NUCLEO-F446RE, 512 KB Flash, 128 KB SRAM)
+
+- `blink_sos.main`: 284 B Flash, 0 B RAM, 82 Thumb-2 instructions (`Reset_Handler` -> `RCC_AHB1ENR` / `GPIOA_MODER` / `GPIOA_BSRR`)
+- `button_modes.main`: 6 distinct LED modes with 20 ms debounced B1 (`PC13`) polling
+- `temp_monitor.main`: live `ADC1_IN18` die temperature streamed over `/dev/ttyACM0` every 1.0 s (`ADC=947 DIE_TEMP=26.0 C`)
+- `uart_console.main`: bidirectional `USART2` 115200 8N1 (`?` -> help, `1` -> `LD2=ON`)
+
+## Rules for Contributors & Agents
+
+- Zero `.c`, `.h`, or `.s` files in core boards/HAL/examples.
+- Read `CONTRIBUTING.md` and `docs/adding-a-board.md` before adding boards/drivers.
+- Source register constants from public hardware reference manuals (cite manual ID).
+- Never claim MISRA/ISO 26262/IEC 62304/DO-178C compliance or production crypto safety.
