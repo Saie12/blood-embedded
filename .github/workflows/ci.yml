@@ -5,11 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Install Clang/LLVM
         run: sudo apt-get update && sudo apt-get install -y clang lld llvm
@@ -17,7 +22,9 @@ jobs:
       - name: Install pinned Blood toolchain
         run: |
           VER="$(cat .blood-version)"
-          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "$VER"
+          curl -fsSL -o install.sh https://blood-lang.org/install.sh
+          sh install.sh --version "$VER"
+          rm -f install.sh
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
       - name: Check & test Blood code (host simulator)
@@ -26,7 +33,7 @@ jobs:
           blood test
           blood run blood_embedded.main
 
-      - name: Build STM32F446RE firmware (zero C)
+      - name: Build STM32F446RE firmware
         run: |
           ./tools/blood-embedded build blink_sos.main
           ./tools/blood-embedded size
