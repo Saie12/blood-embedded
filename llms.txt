@@ -22,10 +22,10 @@
 
 ## Verified Hardware Results (STM32 NUCLEO-F446RE, 512 KB Flash, 128 KB SRAM)
 
-- `blink_sos.main`: 284 B Flash, 0 B RAM, 82 insns (SOS Morse on `LD2`/`PA5`)
-- `button_modes.main`: 856 B Flash, 0 B RAM (6 modes, 20 ms debounced `B1`/`PC13`)
-- `temp_monitor.main`: 1,804 B Flash, 0 B RAM (live `ADC1_IN18` -> `/dev/ttyACM0`: `ADC=947 DIE_TEMP=26.0 C`)
-- `uart_console.main`: 2,208 B Flash, 0 B RAM (bidirectional `USART2` 115200 8N1)
+- `blink_sos.main`: 248 B Flash, 0 B RAM, 73 insns (SOS Morse on `LD2`/`PA5`)
+- `button_modes.main`: 644 B Flash, 0 B RAM (6 modes, 20 ms debounced `B1`/`PC13`)
+- `temp_monitor.main`: 1,408 B Flash, 0 B RAM (live `ADC1_IN18` -> `/dev/ttyACM0`: `ADC=947 DIE_TEMP=26.0 C`)
+- `uart_console.main`: 2,340 B Flash, 0 B RAM (bidirectional `USART2` 115200 8N1)
 
 ## Rules for Contributors & Agents
 

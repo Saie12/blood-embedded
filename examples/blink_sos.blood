@@ -31,6 +31,7 @@ pub fn run_cycles(cycles: u32) needs { blood_embedded.Led, blood_embedded.Timer 
 }
 
 // Bare-metal STM32 NUCLEO-F446RE entry point (runs forever).
+@overflow(wrap)
 pub fn main() -> u8 {
     provide { blood_embedded.Mmio, blood_embedded.NucleoLed, blood_embedded.NucleoTimer } {
         blood_embedded.Led.init()
@@ -40,7 +41,8 @@ pub fn main() -> u8 {
             let (on, ms) = sos_step(step)
             blood_embedded.Led.set(on)
             blood_embedded.Timer.delay_ms(ms)
-            continue((step + 1u32) % 18u32)
+            let next = if step == 17u32 { 0u32 } else { step + 1u32 }
+            continue(next)
         }
         0u8
     }

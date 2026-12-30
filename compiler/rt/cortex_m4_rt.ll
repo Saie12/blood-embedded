@@ -37,40 +37,29 @@ declare i8 @blood_embedded_entry()
 
 define void @Reset_Handler() noreturn nounwind #0 {
 entry:
-  %sidata = ptrtoint ptr @_sidata to i32
-  %sdata  = ptrtoint ptr @_sdata  to i32
-  %edata  = ptrtoint ptr @_edata  to i32
   br label %data_loop
 
 data_loop:
-  %di = phi i32 [ 0, %entry ], [ %di_next, %data_copy ]
-  %cur_d = add i32 %sdata, %di
-  %d_done = icmp uge i32 %cur_d, %edata
-  br i1 %d_done, label %bss_init, label %data_copy
+  %src = phi ptr [ @_sidata, %entry ], [ %src_next, %data_copy ]
+  %dst = phi ptr [ @_sdata, %entry ], [ %dst_next, %data_copy ]
+  %d_done = icmp uge ptr %dst, @_edata
+  br i1 %d_done, label %bss_loop, label %data_copy
 
 data_copy:
-  %src_addr = add i32 %sidata, %di
-  %src_p = inttoptr i32 %src_addr to ptr
-  %dst_p = inttoptr i32 %cur_d to ptr
-  %val = load i32, ptr %src_p, align 4
-  store i32 %val, ptr %dst_p, align 4
-  %di_next = add i32 %di, 4
+  %val = load i32, ptr %src, align 4
+  store i32 %val, ptr %dst, align 4
+  %src_next = getelementptr i32, ptr %src, i32 1
+  %dst_next = getelementptr i32, ptr %dst, i32 1
   br label %data_loop
 
-bss_init:
-  %sbss = ptrtoint ptr @_sbss to i32
-  %ebss = ptrtoint ptr @_ebss to i32
-  br label %bss_loop
-
 bss_loop:
-  %cur_b = phi i32 [ %sbss, %bss_init ], [ %b_next, %bss_zero ]
-  %b_done = icmp uge i32 %cur_b, %ebss
+  %bp = phi ptr [ @_sbss, %data_loop ], [ %b_next, %bss_zero ]
+  %b_done = icmp uge ptr %bp, @_ebss
   br i1 %b_done, label %run_blood, label %bss_zero
 
 bss_zero:
-  %bp = inttoptr i32 %cur_b to ptr
   store i32 0, ptr %bp, align 4
-  %b_next = add i32 %cur_b, 4
+  %b_next = getelementptr i32, ptr %bp, i32 1
   br label %bss_loop
 
 run_blood:

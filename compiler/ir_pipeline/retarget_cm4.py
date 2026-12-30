@@ -168,6 +168,27 @@ def build_firmware(entry: str, out_dir: Path, opt_level: str = "s") -> tuple[Pat
     clean_sym = entry_sym.strip('"')
     print(f"Detected Blood bare-metal entry: @{entry_sym}")
 
+    # Rewrite define attributes cleanly (insert alwaysinline before '{' only if not already present)
+    for name, text in list(ir_texts.items()):
+        if f"@{entry_sym}(" in text:
+            def _add_inline(m: re.Match[str]) -> str:
+                hdr = m.group(1)
+                if "alwaysinline" in hdr:
+                    return m.group(0)
+                hdr = hdr.replace("inlinehint", "").replace(" #0", " alwaysinline #0")
+                if "alwaysinline" not in hdr:
+                    hdr = hdr.rstrip() + " alwaysinline "
+                return hdr + "{"
+            updated = re.sub(
+                rf'^(define\s+.*?@{re.escape(entry_sym)}\(\)[^{{]*)\{{',
+                _add_inline,
+                text,
+                count=1,
+                flags=re.MULTILINE,
+            )
+            if updated != text:
+                (out_dir / f"{Path(name).stem}.arm.ll").write_text(updated, encoding="utf-8")
+
     # 3. Generate tiny LLVM IR shim connecting Reset_Handler -> Blood entry!
     shim_ll = out_dir / "blood_entry_shim.ll"
     shim_ll.write_text(
@@ -177,7 +198,7 @@ target triple = "{CORTEX_M4_TRIPLE}"
 
 declare hidden fastcc i8 @{entry_sym}()
 
-define i8 @blood_embedded_entry() nounwind {{
+define i8 @blood_embedded_entry() alwaysinline nounwind {{
 entry:
   %rc = call fastcc i8 @{entry_sym}()
   ret i8 %rc

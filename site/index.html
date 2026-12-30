@@ -337,10 +337,21 @@
         <div class="step">
           <div class="step-num">1</div>
           <div>
-            <div class="step-title">Install prerequisites</div>
-            <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>sudo dnf install clang lld llvm arm-none-eabi-gcc-cs openocd stlink python3   # Fedora
-# Older x86-64 CPUs without AVX2 (e.g. Celeron): export BLOOD_CPU=generic</div>
-            <div class="step-expect">Blood <code>0.0.27</code>: install from <a href="https://github.com/anomalyco/blood">anomalyco/blood</a> (or <a href="https://github.com/rain-sicken/blood-legacy">rain-sicken/blood-legacy</a> for non-AVX2 CPUs).</div>
+            <div class="step-title">Install prerequisites (Linux, macOS, or Windows)</div>
+            <div class="tabs" style="margin:6px 0 8px;">
+              <button class="tab active" onclick="showOs('fedora', this)">Fedora</button>
+              <button class="tab" onclick="showOs('ubuntu', this)">Ubuntu / Debian</button>
+              <button class="tab" onclick="showOs('arch', this)">Arch</button>
+              <button class="tab" onclick="showOs('macos', this)">macOS</button>
+              <button class="tab" onclick="showOs('windows', this)">Windows</button>
+            </div>
+            <div id="os-fedora" class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>sudo dnf install clang lld llvm arm-none-eabi-gcc-cs openocd stlink python3</div>
+            <div id="os-ubuntu" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>sudo apt install clang lld llvm gcc-arm-none-eabi openocd stlink-tools python3</div>
+            <div id="os-arch" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>sudo pacman -S clang lld llvm arm-none-eabi-gcc openocd stlink python</div>
+            <div id="os-macos" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>brew install llvm lld arm-none-eabi-gcc open-ocd stlink python3</div>
+            <div id="os-windows" class="codebox hidden"><button class="copy-btn" onclick="copyBox(this)">Copy</button>winget install LLVM.LLVM Python.Python.3.12
+# Flash by dragging firmware.bin onto NOD_F446RE (or use WSL / stlink)</div>
+            <div class="step-expect">Blood <code>0.0.27</code>: install from <a href="https://github.com/anomalyco/blood">anomalyco/blood</a> (Windows experimental; on pre-AVX2 Linux CPUs use <a href="https://github.com/rain-sicken/blood-legacy">rain-sicken/blood-legacy</a> and <code>export BLOOD_CPU=generic</code>).</div>
           </div>
         </div>
         <div class="step">
@@ -368,7 +379,7 @@
             <div class="step-title">Build for STM32 NUCLEO-F446RE</div>
             <div class="codebox"><button class="copy-btn" onclick="copyBox(this)">Copy</button>./tools/blood-embedded build button_modes.main --opt z
 ./tools/blood-embedded size</div>
-            <div class="step-expect">Expect <code>text=688, data=0, bss=0</code> (<code>button_modes</code>) or <code>text=284</code> for <code>blink_sos.main --opt s</code>.</div>
+            <div class="step-expect">Expect <code>text=644, data=0, bss=0</code> (<code>button_modes</code>) or <code>text=248</code> for <code>blink_sos.main --opt s</code>.</div>
           </div>
         </div>
         <div class="step">
@@ -385,28 +396,28 @@
     </section>
 
     <section id="benchmark">
-      <h2>Most-Optimized 4-Language Benchmark (All Verified on Silicon!)</h2>
-      <p class="sec-lead">Every target implements the exact same <code>blink_sos</code> logic, shares <code>compiler/rt/stm32f446.ld</code> and the 16-word Cortex-M4F vector table, and was <strong>flashed and byte-exact readback verified on the physical STM32F446RET6</strong>.</p>
+      <h2>Size comparison (<code>blink_sos</code>, STM32F446RE)</h2>
+      <p class="sec-lead">Every target implements the same <code>blink_sos</code> logic, shares <code>compiler/rt/stm32f446.ld</code> and the 16-word Cortex-M4F vector table, and was <strong>flashed and byte-exact readback verified on the physical STM32F446RET6</strong>.</p>
       <div class="chart">
-        <div class="bar-row"><div>Embedded C (GCC -Os -flto)</div><div class="bar-track"><div class="bar-fill" style="width:83%"></div></div><div style="font-family:var(--mono)">236 B</div></div>
-        <div class="bar-row"><div>Embedded C (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:89%"></div></div><div style="font-family:var(--mono)">252 B</div></div>
-        <div class="bar-row"><div>Embedded C++ (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div><div style="font-family:var(--mono)">256 B</div></div>
-        <div class="bar-row"><div>Embedded Rust (no_std -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:93%"></div></div><div style="font-family:var(--mono)">264 B</div></div>
-        <div class="bar-row"><div><strong>Blood (blood-embedded -Os)</strong></div><div class="bar-track"><div class="bar-fill active" style="width:100%"></div></div><div style="font-family:var(--mono)"><strong>284 B</strong></div></div>
+        <div class="bar-row"><div>Embedded C (GCC -Os -flto)</div><div class="bar-track"><div class="bar-fill" style="width:89%"></div></div><div style="font-family:var(--mono)">236 B</div></div>
+        <div class="bar-row"><div><strong>Blood (blood-embedded -Os)</strong></div><div class="bar-track"><div class="bar-fill active" style="width:94%"></div></div><div style="font-family:var(--mono)"><strong>248 B</strong></div></div>
+        <div class="bar-row"><div>Embedded C (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:95%"></div></div><div style="font-family:var(--mono)">252 B</div></div>
+        <div class="bar-row"><div>Embedded C++ (Clang -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:97%"></div></div><div style="font-family:var(--mono)">256 B</div></div>
+        <div class="bar-row"><div>Embedded Rust (no_std -Oz)</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div style="font-family:var(--mono)">264 B</div></div>
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Target</th><th>Source</th><th>Flash</th><th>RAM</th><th>Insns</th><th>STM32F446 Readback</th></tr></thead>
           <tbody>
             <tr><td>Embedded C (GCC -Os -flto)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.c"><code>blink_sos.c</code></a></td><td>236 B</td><td>0 B</td><td>65</td><td>236 / 236 B matched</td></tr>
+            <tr class="active-row"><td>Blood (blood-embedded -Os)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/examples/blink_sos.blood"><code>blink_sos.blood</code></a></td><td>248 B</td><td>0 B</td><td>73</td><td>248 / 248 B matched</td></tr>
             <tr><td>Embedded C (Clang -Oz)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.c"><code>blink_sos.c</code></a></td><td>252 B</td><td>0 B</td><td>76</td><td>252 / 252 B matched</td></tr>
             <tr><td>Embedded C++ (Clang -Oz)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.cpp"><code>blink_sos.cpp</code></a></td><td>256 B</td><td>0 B</td><td>77</td><td>256 / 256 B matched</td></tr>
             <tr><td>Embedded Rust (no_std -Oz)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/bench/blink_sos/blink_sos.rs"><code>blink_sos.rs</code></a></td><td>264 B</td><td>0 B</td><td>81</td><td>264 / 264 B matched</td></tr>
-            <tr class="active-row"><td>Blood (blood-embedded -Os)</td><td><a href="https://github.com/Saie12/blood-embedded/blob/main/examples/blink_sos.blood"><code>blink_sos.blood</code></a></td><td>284 B</td><td>0 B</td><td>82</td><td>284 / 284 B matched</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="card-note" style="margin-top:12px;">Reproduce with <code>./bench/blink_sos/run_bench.sh</code> (add <code>--keep</code> to save all <code>.bin</code> files). All 4 Blood examples use 0 B RAM: <code>blink_sos</code> 284 B, <code>button_modes</code> 688 B (<code>--opt z</code>), <code>temp_monitor</code> 1,504 B (<code>--opt z</code>), <code>uart_console</code> 2,208 B (<code>--opt s</code>).</p>
+      <p class="card-note" style="margin-top:12px;">Reproduce with <code>./bench/blink_sos/run_bench.sh</code> (add <code>--keep</code> to save all <code>.bin</code> files). All 4 Blood examples use 0 B RAM: <code>blink_sos</code> 248 B, <code>button_modes</code> 644 B (<code>--opt z</code>), <code>temp_monitor</code> 1,408 B (<code>--opt z</code>), <code>uart_console</code> 2,340 B (<code>--opt s</code>).</p>
     </section>
 
     <section id="code">
@@ -500,7 +511,13 @@ provide { blood_embedded.SimLed, blood_embedded.SimTimer } { ... }</div>
     function showTab(id, btn) {
       document.querySelectorAll('.codebox[id^="tab-"]').forEach(el => el.classList.add('hidden'));
       document.getElementById('tab-' + id).classList.remove('hidden');
-      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.parentElement.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function showOs(id, btn) {
+      document.querySelectorAll('.codebox[id^="os-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById('os-' + id).classList.remove('hidden');
+      btn.parentElement.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
     }
     function copyBox(btn) {

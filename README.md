@@ -11,7 +11,7 @@
 [![Docs](https://img.shields.io/badge/Docs-Website-27272a.svg)](https://saie12.github.io/blood-embedded/)
 [![CI](https://github.com/Saie12/blood-embedded/actions/workflows/ci.yml/badge.svg)](https://github.com/Saie12/blood-embedded/actions/workflows/ci.yml)
 
-[Docs Website](https://saie12.github.io/blood-embedded/) · [Quick Start](#-quick-start) · [Benchmarks](#-size-comparison-stm32f446re) · [Architecture](#-how-it-works) · [Agent Prompts](#-paste-into-your-coding-agent) · [Contributing](#-contributing)
+[Docs Website](https://saie12.github.io/blood-embedded/) · [Install](#-install--prerequisites) · [Quick Start](#-quick-start) · [Benchmarks](#-size-comparison-stm32f446re) · [Agent Prompts](#-paste-into-your-coding-agent) · [Contributing](#-contributing)
 
 </div>
 
@@ -24,7 +24,7 @@
 Embedded C has 30+ years of battle-tested drivers and tooling — this repo isn't trying to replace it. Instead, we explore two practical questions:
 
 1. **Can Blood work as a fast companion with AI agents?** Blood re-checks edits in a fraction of a second (`blood check`) and declares hardware access explicitly (`needs { Led, Uart }`), making it easy to prototype, test, and swap simulators for hardware.
-2. **How small is Blood on real Cortex-M4F flash?** We compiled Blood alongside optimized **Embedded C**, **Embedded C++**, and **Embedded Rust**, and **flashed and readback-verified all four** on a physical **STM32 NUCLEO-F446RE**.
+2. **How small is Blood on real Cortex-M4F flash?** We compiled Blood alongside **Embedded C**, **Embedded C++**, and **Embedded Rust**, and **flashed and readback-verified all four** on a physical **STM32 NUCLEO-F446RE**.
 
 ---
 
@@ -42,23 +42,23 @@ flowchart LR
 ```
 
 - **App, HAL, PAC, board layers, simulator, and examples** are written in unmodified **Blood `0.0.27`**.
-- **Target lowering** currently uses `compiler/ir_pipeline/retarget_cm4.py` and a tiny LLVM IR runtime (`compiler/rt/cortex_m4_rt.ll`) because upstream Blood does not yet natively ship ARM Cortex-M targets (tracked in [`anomalyco/blood#12207`](https://github.com/anomalyco/blood/issues/12207)).
+- **Target lowering** currently uses `compiler/ir_pipeline/retarget_cm4.py` and a minimal LLVM IR runtime (`compiler/rt/cortex_m4_rt.ll`) because upstream Blood does not yet natively ship ARM Cortex-M targets (tracked in [`anomalyco/blood#12207`](https://github.com/anomalyco/blood/issues/12207)).
 
 ---
 
-## 📊 Most-Optimized 4-Language Comparison (`STM32F446RE` `blink_sos`)
+## 📊 Size Comparison (`STM32F446RE` `blink_sos`)
 
-Every implementation below runs the exact same 18-step SOS Morse pattern and 4,000-iteration delay loop, shares the exact same `compiler/rt/stm32f446.ld` linker script and 16-word Cortex-M4F vector table, and was **flashed and byte-exact readback verified on real STM32F446RET6 silicon**:
+Every implementation below runs the same 18-step SOS Morse pattern and 4,000-iteration delay loop, shares the same `compiler/rt/stm32f446.ld` linker script and 16-word Cortex-M4F vector table, and was **flashed and byte-exact readback verified on real STM32F446RET6 silicon**:
 
 | Language & Flags | Source Code | Flash (`.text`) | RAM | Insns | Hardware Readback |
 |---|---|---:|---:|---:|---|
-| **Embedded C** (`arm-none-eabi-gcc -Os -flto`) | [`bench/blink_sos/blink_sos.c`](bench/blink_sos/blink_sos.c) | **236 B** | 0 B | 65 | ✅ `236 / 236` B |
-| **Embedded C** (`clang -Oz`) | [`bench/blink_sos/blink_sos.c`](bench/blink_sos/blink_sos.c) | **252 B** | 0 B | 76 | ✅ `252 / 252` B |
-| **Embedded C++** (`clang++ -Oz -fno-exceptions -fno-rtti`) | [`bench/blink_sos/blink_sos.cpp`](bench/blink_sos/blink_sos.cpp) | **256 B** | 0 B | 77 | ✅ `256 / 256` B |
-| **Embedded Rust** (`no_std -Oz`, `panic=abort`) | [`bench/blink_sos/blink_sos.rs`](bench/blink_sos/blink_sos.rs) | **264 B** | 0 B | 81 | ✅ `264 / 264` B |
-| **Blood** (`blood-embedded --opt s`) | [`examples/blink_sos.blood`](examples/blink_sos.blood) | **284 B** | 0 B | 82 | ✅ `284 / 284` B |
+| Embedded C (`arm-none-eabi-gcc -Os -flto`) | [`bench/blink_sos/blink_sos.c`](bench/blink_sos/blink_sos.c) | 236 B | 0 B | 65 | ✅ `236 / 236` B |
+| **Blood (`blood-embedded --opt s`)** | [`examples/blink_sos.blood`](examples/blink_sos.blood) | **248 B** | **0 B** | **73** | ✅ **`248 / 248` B** |
+| Embedded C (`clang -Oz`) | [`bench/blink_sos/blink_sos.c`](bench/blink_sos/blink_sos.c) | 252 B | 0 B | 76 | ✅ `252 / 252` B |
+| Embedded C++ (`clang++ -Oz -fno-exceptions -fno-rtti`) | [`bench/blink_sos/blink_sos.cpp`](bench/blink_sos/blink_sos.cpp) | 256 B | 0 B | 77 | ✅ `256 / 256` B |
+| Embedded Rust (`no_std -Oz`, `panic=abort`) | [`bench/blink_sos/blink_sos.rs`](bench/blink_sos/blink_sos.rs) | 264 B | 0 B | 81 | ✅ `264 / 264` B |
 
-> **Reproduce locally:** `./bench/blink_sos/run_bench.sh` (pass `--keep` to keep all `.bin` files for flashing). Full methodology in [bench/blink_sos/README.md](bench/blink_sos/README.md). These are minimal zero-heap images; larger apps grow in every language as formatting, drivers, or allocators are added.
+> **Reproduce locally:** `./bench/blink_sos/run_bench.sh` (pass `--keep` to save `.bin` files for flashing). Full notes in [bench/blink_sos/README.md](bench/blink_sos/README.md). These are minimal zero-heap images; larger apps grow in every language as formatting, drivers, or allocators are added.
 
 ---
 
@@ -66,16 +66,30 @@ Every implementation below runs the exact same 18-step SOS Morse pattern and 4,0
 
 All four Blood examples run on the laptop simulator **and** on physical STM32F446RET6 silicon (512 KB Flash, 128 KB SRAM) over a single Mini-USB cable (built-in **ST-LINK/V2-1**):
 
-| Example | Entry | Best Opt | Flash (`.text`) | RAM | Hardware Check |
+| Example | Entry | Flag | Flash (`.text`) | RAM | Hardware Check |
 |---|---|---:|---:|---:|---|
-| `blink_sos` | `blink_sos.main` | `--opt s` | **284 B** | 0 B | SOS Morse on `LD2` (`PA5`) |
-| `button_modes` | `button_modes.main` | `--opt z` | **688 B** | 0 B | 6 distinct modes, 20 ms debounced `B1` (`PC13`) |
-| `temp_monitor` | `temp_monitor.main` | `--opt z` | **1,504 B** | 0 B | Live `ADC1_IN18` over `/dev/ttyACM0`: `ADC=947  DIE_TEMP=26.0 C` |
-| `uart_console` | `uart_console.main` | `--opt s` | **2,208 B** | 0 B | Bidirectional `USART2` 115200 8N1 (`?` → help, `1` → `LD2=ON`) |
+| `blink_sos` | `blink_sos.main` | `--opt s` | **248 B** | 0 B | SOS Morse on `LD2` (`PA5`) |
+| `button_modes` | `button_modes.main` | `--opt z` | **644 B** | 0 B | 6 distinct modes, 20 ms debounced `B1` (`PC13`) |
+| `temp_monitor` | `temp_monitor.main` | `--opt z` | **1,408 B** | 0 B | Live `ADC1_IN18` over `/dev/ttyACM0`: `ADC=947  DIE_TEMP=26.0 C` |
+| `uart_console` | `uart_console.main` | `--opt s` | **2,340 B** | 0 B | Bidirectional `USART2` 115200 8N1 (`?` → help, `1` → `LD2=ON`) |
 
 ---
 
-## 🚀 Quick Start (Step-by-Step)
+## 🛠️ Install & Prerequisites
+
+Install **Blood `0.0.27`** ([`anomalyco/blood`](https://github.com/anomalyco/blood) — or [`rain-sicken/blood-legacy`](https://github.com/rain-sicken/blood-legacy) on pre-AVX2 Linux x86-64 CPUs with `export BLOOD_CPU=generic`), **Python 3**, and the LLVM/STM32 tools for your OS:
+
+| Platform | Command |
+|---|---|
+| **Linux — Fedora** | `sudo dnf install clang lld llvm arm-none-eabi-gcc-cs openocd stlink python3` |
+| **Linux — Ubuntu / Debian** | `sudo apt install clang lld llvm gcc-arm-none-eabi openocd stlink-tools python3` |
+| **Linux — Arch** | `sudo pacman -S clang lld llvm arm-none-eabi-gcc openocd stlink python` |
+| **macOS (Apple Silicon)** | `brew install llvm lld arm-none-eabi-gcc open-ocd stlink python3` *(add Homebrew LLVM to `PATH`)* |
+| **Windows 10/11** | Install LLVM (`winget install LLVM.LLVM`), Python (`winget install Python.Python.3.12`), and optionally `stlink` / `openocd` — or drag-and-drop `firmware.bin` onto the `NOD_F446RE` drive. *(Blood Windows support is experimental; see [`windows-bootstrap.md`](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md).)* |
+
+---
+
+## 🚀 Quick Start
 
 ```bash
 # 1. Clone and check tools
@@ -88,7 +102,7 @@ cd blood-embedded
 ./tools/blood-embedded test
 ./tools/blood-embedded sim
 
-# 3. Build for STM32 NUCLEO-F446RE (use --opt z for button_modes / temp_monitor)
+# 3. Build for STM32 NUCLEO-F446RE
 ./tools/blood-embedded build button_modes.main --opt z
 ./tools/blood-embedded size
 ./tools/blood-embedded asm
@@ -100,22 +114,22 @@ cd blood-embedded
 ./tools/blood-embedded monitor
 ```
 
-*(Also supports drag-and-drop onto `NOD_F446RE` and direct `.elf` upload in [Wokwi](docs/wokwi.md). Full guaranteed setup walkthrough on the [docs website](https://saie12.github.io/blood-embedded/#quickstart).)*
+*(Also supports drag-and-drop onto `NOD_F446RE` and direct `.elf` upload in [Wokwi](docs/wokwi.md). On Windows, run `python compiler/ir_pipeline/retarget_cm4.py button_modes.main` directly or use WSL/Git Bash.)*
 
 ---
 
 ## 🤖 Paste Into Your Coding Agent
 
-Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, or **Antigravity**. Full list in **[docs/agents.md](docs/agents.md)** · Machine-readable summary: **[llms.txt](llms.txt)**.
+Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, or **Antigravity**. More prompts in **[docs/agents.md](docs/agents.md)** · Machine-readable summary: **[llms.txt](llms.txt)**.
 
-**Try & simulate (no board required):**
+**Set up & simulate (Linux / macOS / Windows, no board required):**
 ```text
-Clone https://github.com/Saie12/blood-embedded, read llms.txt and README.md, run ./tools/blood-embedded doctor, check, test, and sim. If Blood is missing, install Blood 0.0.27 from https://github.com/anomalyco/blood (or rain-sicken/blood-legacy if my CPU lacks AVX2).
+Clone https://github.com/Saie12/blood-embedded, read llms.txt and README.md, detect my OS (Linux, macOS, or Windows), check/install any missing tools for my platform (Blood 0.0.27, clang, lld, llvm, python3; use rain-sicken/blood-legacy and BLOOD_CPU=generic if my Linux CPU lacks AVX2), then run ./tools/blood-embedded doctor, check, test, and sim.
 ```
 
 **Contribute a new board (`boards/<your-board>/`):**
 ```text
-I want to contribute support for <YOUR_BOARD_NAME> to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and docs/adding-a-board.md first. Create pac/<chip>/regs.blood, boards/<board>/board.blood implementing hal/ services, and compiler/rt/<chip>.ld. Verify with ./tools/blood-embedded check, test, and build, and note whether you tested on hardware, QEMU, or simulator only.
+I want to contribute support for <YOUR_BOARD_NAME> to https://github.com/Saie12/blood-embedded. Read llms.txt, CONTRIBUTING.md, and docs/adding-a-board.md first. Using the chip's public reference manual, create pac/<chip>/regs.blood, boards/<board>/board.blood implementing hal/ services, and compiler/rt/<chip>.ld. Verify with check, test, and build, and note whether you tested on hardware, QEMU, or simulator only.
 ```
 
 ---
