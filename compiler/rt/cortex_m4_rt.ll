@@ -180,4 +180,4 @@ spin:
   br label %spin
 }
 
-attributes #0 = { nounwind "frame-pointer"="none" }
+attributes #0 = { nounwind minsize optsize "frame-pointer"="none" }
